@@ -156,6 +156,10 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accink
 .pess{display:flex;gap:12px;padding:14px;border-top:1px solid var(--line);align-items:flex-start}.pess:first-child{border-top:0}
 .pess img{width:44px;height:44px;border-radius:50%;flex:none;background:var(--fld)}.pess small{display:block;color:var(--mut);font-size:13px}
 .btn.wa.feito{background:var(--card);color:var(--ok);border-color:var(--ok)}
+.ckseg{margin-bottom:12px}.ckseg>.t{font-size:14px;font-weight:700;letter-spacing:.2px;color:var(--accink);margin-bottom:6px}
+.ckrow{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:grid;gap:8px}
+.ckrow.ok{border-left-color:var(--ok)}.ckrow.pd{border-left-color:var(--bad)}.ckrow b{font:700 17px "Barlow Condensed"}
+.seg button.na[aria-pressed=true]{background:var(--mut);border-color:var(--mut);color:#fff}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:90vw;text-align:center}
 @media(max-width:600px){.lr.c4{grid-template-columns:24px repeat(3,minmax(0,1fr))}.lr.c4>:nth-child(2){grid-column:2/-1}.lr.c4>:nth-child(3){grid-column:2}.lr.c4>:nth-child(4){grid-column:3}.lr.c4>:nth-child(5){grid-column:4}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.top h1{font-size:30px}.lr.c3{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr)}.lr.c3>:nth-child(2){grid-column:2/-1}.lr.c3>:nth-child(3){grid-column:2}.lr.c3>:nth-child(4){grid-column:3}}
 @media(prefers-reduced-motion:no-preference){.card{animation:in .25s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
@@ -348,8 +352,8 @@ function checarSite(o){
   if(!o.oportunidade)E.push(['oportunidade','Escolha o tipo de oportunidade']);
   if(!o.sistemas)E.push(['sistemas','Escolha os sistemas a instalar']);
   const min=SIST[o.sistemas]||1;
-  if(rk<min)E.push(['racks',`Racks: mínimo de ${min} para ${o.sistemas||'o sistema'}`]);else OK.push(`${rk} rack(s) — mínimo ${min} para ${o.sistemas}`);
-  for(const[f,n]of[['eus','Expansion Units'],['psus','PSUs'],['dgos','DGOs 36p']]){const v=inteiro(o[f]);if(v>3*rk)E.push([f+'HF',`${n} (HF + 3.5 = ${v}): máximo 3 por rack, ${3*rk} com ${rk} rack${rk===1?'':'s'}`])}
+  if(rk<min)E.push(['racks',`Racks HBTS: mínimo de ${min} para ${o.sistemas||'o sistema'}`]);else OK.push(`${rk} rack(s) HBTS — mínimo ${min} para ${o.sistemas}`);
+  for(const[f,n]of[['eus','Expansion Units'],['psus','PSUs'],['dgos','DGOs 36p']]){const v=inteiro(o[f]);if(v>3*rk)E.push([f+'HF',`${n} (HF + 3.5 = ${v}): máximo 3 por rack HBTS, ${3*rk} com ${rk} rack${rk===1?'':'s'}`])}
   for(const[t,rot]of TEC){if(!o.sistemas)break;const T=t==='35'?'3.5':'HF',g=f=>inteiro(o[f+t]);
     if(!tecOn(o,t)){if(['setores','idf','eus','psus','dgos','ant'].some(f=>g(f)))E.push([`ant${t}`,`O sistema ${o.sistemas} não tem ${T}: zere as quantidades ${T}`]);continue}
     const an=g('ant'),eu=g('eus'),ps=g('psus'),dg=g('dgos'),idf=g('idf'),se=g('setores');
@@ -434,6 +438,7 @@ function validar(r){
   if(inteiro(o.antenas)&&ac.ctos>inteiro(o.antenas))w('ctos.qtd',`CTOs (${ac.ctos}) passam do previsto (${inteiro(o.antenas)})`,'sec5');
   if(inteiro(o.antenas)&&ac.fus>inteiro(o.antenas))w('dgo.qtd',`Antenas fusionadas no DGO (${ac.fus}) passam do previsto (${inteiro(o.antenas)})`,'sec6');
   // demais
+  r.checklist.forEach((c,k)=>{if(!c.st)e(`checklist.${k}.st`,`Checklist ${c.seg} – ${c.item}: marque OK, Pendente ou N/A`,'secCheck');else if(c.st==='pend'&&!(c.obs||'').trim())e(`checklist.${k}.obs`,`Checklist ${c.seg} – ${c.item}: descreva a pendência`,'secCheck')});
   if(!r.idfs.length)w('','Nenhum IDF numerado no site: numere em Editar site','secIdf');
   const prevI=ultimoIdf(r.obraId,r.data,r.id);
   r.idfs.forEach((x,k)=>{
@@ -510,7 +515,7 @@ function renderObra(){
     <div class="g2">${F('cliente','Cliente / operadora')}${F('responsavel','Responsável técnico')}</div>
   </div></section>
   <section class="card"><h2>Equipamentos do projeto</h2>
-    <div class="g2">${N('racks','Racks *')}</div>
+    <div class="g2">${N('racks','Racks HBTS *')}</div>
     <div class="tq"><span></span>${TEC.map(([t,r])=>`<span class="th ${tecOn(o,t)?'':'off'}">${r}</span>`).join('')}
       ${[['ant','Antenas'],['eus','Exp. Units'],['psus','PSUs'],['dgos','DGOs 36p'],['setores','Setores'],['idf','IDFs']].map(([f,l])=>`<span class="tl">${l} *</span>${TEC.map(([t])=>`<input id="o_${f+t}" data-o="${f+t}" class="${['eus','psus','dgos'].includes(f)&&!(o.kitManual||{})[f+t]&&o[f+t]?'auto':''}" value="${esc(tecOn(o,t)?o[f+t]??'':'')}" inputmode="numeric" placeholder="${tecOn(o,t)?'0':'—'}" ${tecOn(o,t)?'':'disabled'} aria-label="${l} ${t==='35'?'3.5':'HF'}">`).join('')}`).join('')}
     </div>
@@ -583,7 +588,7 @@ function novoRdo(obraId){
   const prox=Math.max(0,...S.rdos.filter(r=>r.obraId===obraId).map(r=>num(r.numero)))+1;
   return norm({id:uid(),obraId,numero:prox,data:hoje(),frentes:[{area:'',qtd:'',tecnicos:[],atividades:''}],ocorrencias:[],fotos:[],obs:'',responsavel:o.responsavel||'',assinatura:'',status:'rascunho',autor:me||''});
 }
-function abrir(r){S.errs=null;S.edit=mergeProg(mergeIdfs(norm(JSON.parse(JSON.stringify(r)))));S.view='form';S.dirty=false;render();scrollTo(0,0)}
+function abrir(r){S.errs=null;S.edit=mergeCheck(mergeProg(mergeIdfs(norm(JSON.parse(JSON.stringify(r))))));S.view='form';S.dirty=false;render();scrollTo(0,0)}
 
 const LST={
   antenas:{arr:'ids',mk:()=>''},cabos:{arr:'lances',mk:()=>({id:'',m:''})},ctos:{arr:'itens',mk:()=>({id:'',pri:false,bak:false})},dgo:{arr:'itens',mk:()=>({antena:'',dgo:'',pp:'',pb:''})}
@@ -636,6 +641,21 @@ function selPorta(d,k){
   for(let n=1;n<=27;n+=2){const a=us[pk(d,n)]||us[pk(d,n+1)],sel=cur===String(n);op+=`<option value="${n}" ${sel?'selected':''} ${a&&!sel?'disabled':''}>${n} / ${n+1}${a?' – '+esc(a):''}</option>`}
   if(cur&&!(+cur>=1&&+cur<=27&&+cur%2===1))op+=`<option value="${esc(cur)}" selected>${esc(cur)} (inválida)</option>`;
   return `<select data-p="dgo.itens.${k}.pp" aria-label="Porta principal">${op}</select>`;
+}
+/* ---------- checklist ---------- */
+const CHECK=[['INFRA HBTS',[]],['INFRA ENERGIA',[]],['ENERGIA',['QDG','QDCA','QDCA Operadora']]];
+const CKS={ok:'OK',pend:'Pendente',na:'N/A'};
+const ckKey=(seg,it)=>seg+' / '+it;
+function mergeCheck(r){
+  const cur={};for(const c of r.checklist||[])cur[ckKey(c.seg,c.item)]=c;
+  const ant=S.rdos.filter(x=>x.obraId===r.obraId&&x.id!==r.id&&(x.data||'')<=(r.data||'')&&(x.checklist||[]).length).sort(ordem)[0],prev={};
+  if(ant)for(const c of ant.checklist)prev[ckKey(c.seg,c.item)]=c;
+  r.checklist=CHECK.flatMap(([seg,its])=>its.map(item=>{const k=ckKey(seg,item),c=cur[k],p=prev[k];return c?{...c}:{seg,item,st:p?.st||'',obs:p?.st==='pend'?p.obs||'':''}}));
+  return r;
+}
+function ckHTML(c,k){
+  const seg=`<div class="seg ck">${Object.entries(CKS).map(([a,b])=>`<button type="button" class="${a==='ok'?'sim':a==='pend'?'nao':'na'}" data-seg="checklist.${k}.st" data-v="${a}" aria-pressed="${c.st===a}">${b}</button>`).join('')}</div>`;
+  return `<div class="ckrow ${c.st==='ok'?'ok':c.st==='pend'?'pd':''}" id="ck-${k}"><b>${esc(c.item)}</b>${seg}${c.st==='pend'?`<input data-p="checklist.${k}.obs" value="${esc(c.obs||'')}" placeholder="O que está pendente? *">`:''}</div>`;
 }
 function idfHTML(x,k){
   const seg=(c,v)=>`<div class="seg">${[['sim','Sim'],['nao','Não']].map(([a,b])=>`<button type="button" class="${a}" data-seg="idfs.${k}.${c}" data-v="${a}" aria-pressed="${v===a}">${b}</button>`).join('')}</div>`;
@@ -693,25 +713,28 @@ function renderForm(){
   <section class="card" id="secIdf"><h2><span class="n">7</span>IDFs: energização e espelhamento *<span class="r" id="idfTot"></span></h2>
     ${r.idfs.length?r.idfs.map((x,k)=>idfHTML(x,k)).join(''):`<p class="note" style="margin:0">Nenhum IDF numerado neste site. Numere os IDFs em <b>Editar site</b>.</p>`}
   </section>
-  <section class="card" id="secCump"><h2><span class="n">8</span>Programado × realizado<span class="r" id="aderTot"></span></h2>
+  <section class="card" id="secCheck"><h2><span class="n">8</span>Checklist *</h2>
+    ${CHECK.map(([seg,its])=>`<div class="ckseg"><div class="t">${esc(seg)}</div>${its.length?r.checklist.map((c,k)=>c.seg===seg?ckHTML(c,k):'').join(''):'<p class="note" style="margin:0">Itens a definir.</p>'}</div>`).join('')}
+  </section>
+  <section class="card" id="secCump"><h2><span class="n">9</span>Programado × realizado<span class="r" id="aderTot"></span></h2>
     ${r.cumprimento.length?`<p class="help" style="margin:-6px 0 10px">Programação do RDO nº ${pad(r.cumpDe)}. O que não foi realizado precisa de uma ocorrência que explique.</p><div id="cumpList">${r.cumprimento.map(cumpHTML).join('')}</div>`:`<p class="note" style="margin:0">${r.cumpDe?`O RDO nº ${pad(r.cumpDe)} não tinha programação para hoje.`:'Sem RDO anterior com programação para hoje.'}</p>`}
   </section>
-  <section class="card" id="sec7"><h2><span class="n">9</span>Ocorrências</h2>
+  <section class="card" id="sec7"><h2><span class="n">10</span>Ocorrências</h2>
     ${r.ocorrencias.map((x,i)=>`<div class="frente"><div class="ih">${sel(`ocorrencias.${i}.tipo`,OCOR,x.tipo)}${del('ocorrencias',i)}</div><textarea data-p="ocorrencias.${i}.desc" placeholder="O que aconteceu e impacto no serviço *">${esc(x.desc)}</textarea></div>`).join('')||'<p class="note" style="margin:0 0 10px">Sem ocorrências.</p>'}
     <button class="btn sm" data-add="ocorrencias">+ Ocorrência</button>
   </section>
-  <section class="card" id="sec8"><h2><span class="n">10</span>Fotos *<span class="r">${r.fotos.length}</span></h2>
+  <section class="card" id="sec8"><h2><span class="n">11</span>Fotos *<span class="r">${r.fotos.length}</span></h2>
     <div class="photos">${r.fotos.map((f,i)=>`<div class="ph"><img data-foto="${esc(f.id)}" alt="">${f.enviando?'<span class="upl">Enviando…</span>':''}<button class="x" data-del="fotos" data-i="${i}" aria-label="Remover foto">×</button><button type="button" class="leg ${f.legenda?'':'vazia'}" data-p="fotos.${i}.legenda" data-legfoto="${i}">${f.legenda?esc(f.legenda):'+ Adicionar legenda *'}</button></div>`).join('')}
     <label class="addph cam"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Tirar foto<input type="file" accept="image/*" capture="environment" class="fotoIn"></label>
     <label class="addph">+ Escolher da galeria<input type="file" accept="image/*" multiple class="fotoIn"></label></div>
     <p class="note">As fotos e legendas entram no PDF, na seção “Registro fotográfico”.</p>
   </section>
-  <section class="card" id="secProg"><h2><span class="n">11</span>Atividades programadas para o dia seguinte *</h2>
+  <section class="card" id="secProg"><h2><span class="n">12</span>Atividades programadas para o dia seguinte *</h2>
     ${r.programacao.map((x,i)=>`<div class="frente"><div class="ih"><select data-p="programacao.${i}.tipo" data-rerender="1">${PROG.map(([k,l])=>`<option value="${k}" ${x.tipo===k?'selected':''}>${esc(l)}</option>`).join('')}</select>${del('programacao',i)}</div>
       <div class="${QUANT.has(x.tipo)?'qty':''}">${I(`programacao.${i}.desc`,x.desc,`placeholder="${QUANT.has(x.tipo)?'Onde / detalhes (ex.: IDF_02, 5º pav.)':'Descreva a atividade *'}"`)}${QUANT.has(x.tipo)?I(`programacao.${i}.qtd`,x.qtd,`inputmode="numeric" placeholder="Qtd (${esc(progDe(x.tipo)[2])}) *"`):''}</div></div>`).join('')||'<p class="note" style="margin:0 0 10px">Nenhuma atividade programada ainda.</p>'}
     <button class="btn sm" data-add="programacao">+ Atividade programada</button>
   </section>
-  <section class="card" id="sec9"><h2><span class="n">12</span>Observações e assinatura</h2>
+  <section class="card" id="sec9"><h2><span class="n">13</span>Observações e assinatura</h2>
     <label>Observações gerais</label><textarea data-p="obs" placeholder="Pendências, programação para amanhã…">${esc(r.obs)}</textarea>
     <label style="margin-top:12px">Responsável técnico *</label>${I('responsavel',r.responsavel||'','placeholder="Nome"')}
     <div style="display:flex;align-items:center;margin:12px 0 4px"><span class="lb" style="flex:1;margin:0">Assinatura *</span><button class="btn sm" data-act="limparAss">Limpar</button></div>
@@ -820,7 +843,7 @@ document.addEventListener('change',e=>{
   if(t.classList.contains('fotoIn')){addFotos([...t.files]);t.value='';return}
   if(S.view==='form'&&/^ocorrencias\.\d+\.(tipo|desc)$/.test(t.dataset.p||'')&&$('#cumpList')){$('#cumpList').innerHTML=S.edit.cumprimento.map(cumpHTML).join('');marcarErros()}
   if(S.view==='form'&&t.dataset.rerender){const y=scrollY;renderForm();scrollTo(0,y);return}
-  if(S.view==='form'&&(t.dataset.p==='obraId'||t.dataset.p==='data')){mergeIdfs(S.edit);if(!S.rdos.some(x=>x.id===S.edit.id))mergeProg(S.edit,true);if(t.dataset.p==='obraId'&&!S.rdos.some(x=>x.id===S.edit.id)){S.edit.numero=Math.max(0,...S.rdos.filter(r=>r.obraId===S.edit.obraId).map(r=>num(r.numero)))+1}const y=scrollY;renderForm();scrollTo(0,y)}
+  if(S.view==='form'&&(t.dataset.p==='obraId'||t.dataset.p==='data')){mergeIdfs(S.edit);mergeCheck(S.edit);if(!S.rdos.some(x=>x.id===S.edit.id))mergeProg(S.edit,true);if(t.dataset.p==='obraId'&&!S.rdos.some(x=>x.id===S.edit.id)){S.edit.numero=Math.max(0,...S.rdos.filter(r=>r.obraId===S.edit.obraId).map(r=>num(r.numero)))+1}const y=scrollY;renderForm();scrollTo(0,y)}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('obra'))e.target.click()});
 document.addEventListener('click',async e=>{
@@ -849,6 +872,7 @@ document.addEventListener('click',async e=>{
   }
   if(S.view!=='form')return;
   const r=S.edit;
+  if(d.seg&&d.seg.startsWith('checklist.')){const k=+d.seg.split('.')[1];r.checklist[k].st=d.v;S.dirty=true;if(S.errs)S.errs.delete(d.seg);const el=document.getElementById('ck-'+k);if(el){el.outerHTML=ckHTML(r.checklist[k],k);marcarErros()}return}
   if(d.seg&&d.seg.startsWith('cumprimento.')){const k=+d.seg.split('.')[1];r.cumprimento[k].status=d.v;r.cumprimento[k].manual=true;S.dirty=true;if(S.errs)S.errs.delete(d.seg);const el=document.getElementById('cump-'+k);if(el){el.outerHTML=cumpHTML(r.cumprimento[k],k);marcarErros()}totais();return}
   if(a==='novaOcorr'){const k=+d.k,o={id:uid(),tipo:OCOR[0],desc:''};r.ocorrencias.push(o);r.cumprimento[k].ocorr=o.id;S.dirty=true;if(S.errs)S.errs.delete(`cumprimento.${k}.ocorr`);renderForm();const el=document.querySelector(`[data-p="ocorrencias.${r.ocorrencias.length-1}.desc"]`);if(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}return}
   if(d.seg){setP(r,d.seg,d.v);S.dirty=true;if(S.errs)S.errs.delete(d.seg);const k=+d.seg.split('.')[1],el=document.getElementById('idf-'+k);if(el){el.outerHTML=idfHTML(r.idfs[k],k);marcarErros()}totais();return}
@@ -895,6 +919,7 @@ function resumo(r){
   L.push(`• Cabos: ${r.cabos.lances.length} lance(s), ${fnum(metros(r))} m${r.cabos.lances.length?' ('+r.cabos.lances.map(l=>`${U(l.id)} ${fnum(num(l.m))}m`).join(', ')+')':''}`);
   L.push(`• CTOs fusionadas: ${r.ctos.itens.length}${r.ctos.itens.length?' ('+r.ctos.itens.map(c=>U(c.id)).join(', ')+')':''}`);
   L.push(`• DGO: ${r.dgo.itens.length} antena(s), ${2*r.dgo.itens.length} portas${r.dgo.itens.length?' ('+r.dgo.itens.map(d=>`${U(d.antena)} ${dgoTxt(d)}`).join(', ')+')':''} — acum. ${ac.fus}${pa?'/'+pa:''}`);
+  {const pd=r.checklist.filter(c=>c.st==='pend');if(r.checklist.length)L.push('',`*Checklist*: ${r.checklist.filter(c=>c.st==='ok').length}/${r.checklist.filter(c=>c.st!=='na').length} OK`,...pd.map(c=>`• ${c.seg} – ${c.item}: pendente${c.obs?' – '+c.obs:''}`))}
   if(r.idfs.length){const en=r.idfs.filter(i=>i.ener==='sim').length,es=r.idfs.filter(i=>i.esp==='sim').length;L.push('',`*IDFs*: ${en}/${r.idfs.length} energizados · ${es}/${r.idfs.length} com espelhamento HBTS`,...r.idfs.filter(i=>i.ener!=='sim'||i.esp!=='sim').map(i=>`• ${i.id}: ${i.ener==='sim'?'energizado':'NÃO energizado'}, ${i.esp==='sim'?'espelhado':'SEM espelhamento'}${i.pend?' – '+i.pend:''}`))}
   if(r.cumprimento.length){const ad=aderencia(r);L.push('',`*Programado × realizado* (aderência ${Math.round(ad*100)}%)`,...r.cumprimento.map(c=>{const st=statusDe(r,c),o=r.ocorrencias.find(x=>x.id===c.ocorr);return `• ${progDe(c.tipo)[1]}${c.qtd?' ('+inteiro(c.qtd)+')':''}: ${ST[st]||'—'}${o&&st!=='real'?' – '+o.tipo:''}`}))}
   if(r.programacao.length)L.push('','*Programação para amanhã*',...r.programacao.map(x=>`• ${progDe(x.tipo)[1]}${QUANT.has(x.tipo)&&x.qtd?': '+inteiro(x.qtd)+' '+progDe(x.tipo)[2]:''}${x.desc?' – '+x.desc:''}`));
@@ -928,7 +953,7 @@ async function gerarPDF(r){
     styles:{fontSize:8.8,cellPadding:1.9,lineColor:[208,213,218],lineWidth:.2,textColor:INK,overflow:'linebreak'},headStyles:{fillColor:[236,239,242],textColor:INK,fontStyle:'bold'},...opt});y=d.lastAutoTable.finalY+7};
   const B={fontStyle:'bold'};
   T(null,[['Site ID',nomeSite(o),'Oportunidade',o.oportunidade||'—'],['Endereço',{content:o.endereco||'—',colSpan:3}],['Sistemas',o.sistemas||'—','Cliente',o.cliente||'—'],
-    ['Racks',{content:String(inteiro(o.racks)),colSpan:3}]],
+    ['Racks HBTS',{content:String(inteiro(o.racks)),colSpan:3}]],
     {columnStyles:{0:{...B,cellWidth:32},2:{...B,cellWidth:42}}});
   {totaisSite(o);const q=(f,t)=>String(inteiro(o[f+t]));
    T(['Equipamento','HF (legado)','3.5 (5G)','Total'],[['Setores','setores'],['IDFs','idf'],['Expansion Units','eus'],['PSUs','psus'],['DGOs 36p','dgos'],['Antenas','ant']].map(([l,f])=>[l,q(f,'HF'),q(f,'35'),String(inteiro(o[f+'HF'])+inteiro(o[f+'35']))]),
@@ -954,6 +979,7 @@ async function gerarPDF(r){
   const nc=nCabos(r.obraId,r.data,r),P=pa?String(pa):'—';
   T(['Item','Previsto','Acumulado','%'],[['Antenas instaladas',P,String(ac.ant),pct(ac.ant,pa)],['Cabos lançados',P,`${nc} (${fnum(ac.m)} m)`,pct(nc,pa)],['CTOs fusionadas',P,String(ac.ctos),pct(ac.ctos,pa)],['Antenas fusionadas no DGO',P,String(ac.fus),pct(ac.fus,pa)],['Portas do DGO',pa?String(2*pa):'—',String(2*ac.fus),pct(ac.fus,pa)],...(r.idfs.length?[['IDFs energizados',String(r.idfs.length),String(r.idfs.filter(i=>i.ener==='sim').length),pct(r.idfs.filter(i=>i.ener==='sim').length,r.idfs.length)],['IDFs com espelhamento HBTS',String(r.idfs.length),String(r.idfs.filter(i=>i.esp==='sim').length),pct(r.idfs.filter(i=>i.esp==='sim').length,r.idfs.length)]]:[])],
     {columnStyles:{1:{halign:'right',cellWidth:26},2:{halign:'right',cellWidth:44},3:{halign:'right',cellWidth:18,fontStyle:'bold'}}});
+  if(r.checklist.length){H('Checklist');T(['Segmento','Item','Situação','Observação'],r.checklist.map(c=>[c.seg,c.item,CKS[c.st]||'—',c.st==='pend'?c.obs||'':'']),{columnStyles:{0:{cellWidth:34,fontStyle:'bold'},1:{cellWidth:36},2:{cellWidth:22,halign:'center'}},didParseCell:x=>{if(x.section==='body'&&x.column.index===2){x.cell.styles.fontStyle='bold';x.cell.styles.textColor=x.cell.raw==='OK'?[31,122,77]:x.cell.raw==='Pendente'?[180,35,24]:[93,104,115]}}})}
   if(r.idfs.length){const sn=v=>v==='sim'?'Sim':v==='nao'?'Não':'—';H(`IDFs: energização e espelhamento óptico com HBTS`);
     T(['IDF','Tipo','Energizado','Espelhamento HBTS','Pendência'],r.idfs.map(i=>[i.id,i.tipo,sn(i.ener),sn(i.esp),i.pend||'']),{columnStyles:{0:{fontStyle:'bold',cellWidth:28},1:{cellWidth:14},2:{cellWidth:24,halign:'center'},3:{cellWidth:34,halign:'center'}},
       didParseCell:c=>{if(c.section==='body'&&(c.column.index===2||c.column.index===3)){c.cell.styles.textColor=c.cell.raw==='Sim'?[31,122,77]:c.cell.raw==='Não'?[180,35,24]:[29,35,42];c.cell.styles.fontStyle='bold'}}})}
