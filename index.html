@@ -77,7 +77,8 @@ label,.lb{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:0
 .ph .leg{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;line-height:1.35;padding:8px 10px;min-height:44px;overflow-wrap:anywhere}
 .ph .leg.vazia{color:var(--bad);font-weight:600}
 .prev{width:100%;max-height:34vh;object-fit:contain;border-radius:10px;background:#0003}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:30vh;overflow:auto}
+.cscroll{max-height:32vh;overflow:auto;margin-top:6px;display:grid;gap:8px}.cgrp .lb{margin:0 0 2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--fld);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;font:600 13px ui-monospace,Menlo,Consolas,monospace}
 .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d1306}
 .filtro{margin-top:6px}
@@ -756,11 +757,12 @@ async function addFotos(files){
 const montarLegenda=f=>[(f.ids||[]).join(' · '),(f.texto||'').trim()].filter(Boolean).join(' – ');
 function antenasParaLegenda(){const r=S.edit;return conjuntos(r.obraId,r.data,r).filter(c=>c.ant).map(c=>c.id)}
 function pedirLegenda(f,nova){return new Promise(async fim=>{
-  const ids=antenasParaLegenda(),sel=new Set(f.ids||[]),src=await fotoSrc(f);
+  const idfs=idfsDoSite(obraDe(S.edit.obraId)).map(x=>x.full),ants=antenasParaLegenda(),ids=[...idfs,...ants],sel=new Set(f.ids||[]),src=await fotoSrc(f);
+  const grupo=(rot,l)=>l.length?`<div class="cgrp"><span class="lb">${rot}</span><div class="chips">${l.map(id=>`<button type="button" class="chip" data-id="${esc(id)}" aria-pressed="${sel.has(id)}">${esc(id)}</button>`).join('')}</div></div>`:'';
   if(!f.ids&&f.legenda){f.texto=f.legenda}
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="box"><h2>Legenda da foto</h2><img class="prev" src="${esc(src)}" alt="">
-    ${ids.length?`<div><span class="lb">Incluir antenas instaladas (toque para marcar)</span>${ids.length>8?'<input class="filtro" placeholder="Filtrar IDs (ex.: IDF_02)" autocomplete="off">':''}<div class="chips">${ids.map(id=>`<button type="button" class="chip" data-id="${esc(id)}" aria-pressed="${sel.has(id)}">${esc(id)}</button>`).join('')}</div></div>`:'<p class="note" style="margin:0">Nenhuma antena instalada ainda neste site para incluir na legenda.</p>'}
+    ${ids.length?`<div><span class="lb" style="color:var(--ink)">Incluir IDs na legenda (toque para marcar)</span>${ids.length>8?'<input class="filtro" placeholder="Filtrar IDs (ex.: IDF_02)" autocomplete="off">':''}<div class="cscroll">${grupo('IDFs',idfs)}${grupo('Antenas instaladas',ants)}</div></div>`:'<p class="note" style="margin:0">Nenhum IDF ou antena cadastrado neste site para incluir na legenda.</p>'}
     <div><label for="legTxt">Descrição *</label><input id="legTxt" value="${esc(f.texto||'')}" placeholder="Ex.: Antena instalada no hall do 3º pav." autocomplete="off"></div>
     <div class="legprev" id="legPrev"></div>
     <div class="row"><button class="btn del" data-l="rem">${nova?'Descartar foto':'Cancelar'}</button><button class="btn pri" data-l="ok">Salvar legenda</button></div></div>`;
