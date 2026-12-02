@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Diário de Obra</title>
+<title>Relatório diário de obra - Implantação DAS</title>
 <meta name="theme-color" content="#1d232a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -170,7 +170,7 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accink
 </style>
 </head>
 <body>
-<header class="top"><div class="row" id="topRow"><div style="flex:1"><h1>Diário de Obra</h1><small>Relatório diário de obra (RDO)</small></div></div></header>
+<header class="top"><div class="row" id="topRow"><div style="flex:1"><h1>Relatório diário de obra</h1><small>Implantação DAS</small></div></div></header>
 <main class="wrap" id="app"><p class="empty">Carregando…</p></main>
 <footer class="cred">Desenvolvido por Marcelo F. Müller Borba</footer>
 <div class="bar" id="bar" hidden></div>
@@ -481,7 +481,7 @@ function render(){
   if(S.view==='obra')return renderObra();
   if(S.view==='equipe')return renderEquipe();
   const G=ehGestor(),OB=obrasVis(),RD=rdosVis();
-  $('#topRow').innerHTML=`<div style="flex:1"><h1>Diário de Obra</h1><small>${me&&db?`${G?'Gestor':'Executor'} · ${esc(nomeDe(me)==='Pessoa sem nome'?'você':nomeDe(me))}`:'Relatório diário de obra (RDO)'}</small></div>${G?`${db&&me?'<button class="btn ghost sm" data-act="equipe">Equipe</button>':''}<button class="btn ghost sm" data-act="novaObra">+ Site</button>`:''}`;
+  $('#topRow').innerHTML=`<div style="flex:1"><h1>Relatório diário de obra</h1><small>${me&&db?`${G?'Gestor':'Executor'} · ${esc(nomeDe(me)==='Pessoa sem nome'?'você':nomeDe(me))}`:'Implantação DAS'}</small></div>${G?`${db&&me?'<button class="btn ghost sm" data-act="equipe">Equipe</button>':''}<button class="btn ghost sm" data-act="novaObra">+ Site</button>`:''}`;
   $('#bar').hidden=true;
   const ban=(S.rascunho&&S.rascunho.edit?`<div class="banner" style="border-color:var(--acc)"><b>Há um RDO não salvo</b> (RDO nº ${pad(S.rascunho.edit.numero)} · ${esc(nomeSite(obraDe(S.rascunho.edit.obraId)))} · ${new Date(S.rascunho.ts).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}).<div class="g2" style="margin-top:8px"><button class="btn sm pri" data-act="retomar">Continuar preenchendo</button><button class="btn sm" data-act="descartar">Descartar</button></div></div>`:'')+`<div class="banner">Os dados e as fotos ficam guardados <b>só neste celular</b>. ${S.ultimoBackup?`Último backup: ${esc(fmtData(S.ultimoBackup))}.`:'Faça backup de vez em quando.'} <button class="btn sm" data-act="backup" style="margin-top:6px">Backup / restaurar</button></div>`;
   if(!G&&!OB.length){$('#app').innerHTML=ban+`<div class="card empty"><h2 style="justify-content:center">Nenhum site atribuído a você</h2><p>Peça ao gestor para atribuir os sites em que você vai trabalhar. Assim que ele fizer isso, eles aparecem aqui.</p></div>`;return}
@@ -968,7 +968,7 @@ async function gerarPDF(r){
   const d=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=12,INK=[29,35,42],ACC=[255,106,19];
   d.setFillColor(...INK);d.rect(0,0,W,27,'F');
   for(let x=-10;x<W;x+=8){d.setFillColor(...ACC);d.triangle(x,27,x+4,27,x+7,30,'F');d.triangle(x,27,x+7,30,x+3,30,'F')}
-  d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(16);d.text('RELATÓRIO DIÁRIO DE OBRA',M,12);
+  d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(14);d.text('RELATÓRIO DIÁRIO DE OBRA - IMPLANTAÇÃO DAS',M,12);
   d.setFont('helvetica','normal');d.setFontSize(10);d.text(`Site ${nomeSite(o)}${o.oportunidade?' · '+o.oportunidade:''}`,M,20);
   d.setFont('helvetica','bold');d.setFontSize(18);d.text('RDO Nº '+pad(r.numero),W-M,12,{align:'right'});
   d.setFont('helvetica','normal');d.setFontSize(10);d.text(`${fmtData(r.data)} · ${semana(r.data)}`,W-M,20,{align:'right'});
@@ -1118,7 +1118,7 @@ async function backup(){
 }
 async function restaurar(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){return toast('Arquivo de backup inválido')}
-  if(d.app!=='diario-de-obra')return toast('Este arquivo não é um backup do Diário de Obra');
+  if(d.app!=='diario-de-obra')return toast('Este arquivo não é um backup deste app');
   if(!await perguntar(`Restaurar ${d.obras.length} site(s) e ${d.rdos.length} RDO(s)? Os dados deste celular serão substituídos.`,'Restaurar',true))return;
   for(const[id,u]of Object.entries(d.fotos||{})){const b=await(await fetch(u)).blob();await fotoSet(id,b)}
   S.obras=d.obras||[];S.rdos=d.rdos||[];await persistir('obras');await persistir('rdos');toast('Backup restaurado');render();
