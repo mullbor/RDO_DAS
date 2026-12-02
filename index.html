@@ -156,6 +156,9 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accink
 .pess{display:flex;gap:12px;padding:14px;border-top:1px solid var(--line);align-items:flex-start}.pess:first-child{border-top:0}
 .pess img{width:44px;height:44px;border-radius:50%;flex:none;background:var(--fld)}.pess small{display:block;color:var(--mut);font-size:13px}
 .btn.wa.feito{background:var(--card);color:var(--ok);border-color:var(--ok)}
+.ckgrp{font:700 20px "Barlow Condensed";margin:6px 0 8px;padding-top:8px;border-top:1px solid var(--line)}
+.minir{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}.minir .nm{font:700 15px "Barlow Condensed"}
+@media(max-width:600px){.minir{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.minir .nm{grid-column:1/-1}}
 .ckseg{margin-bottom:12px}.ckseg>.t{font-size:14px;font-weight:700;letter-spacing:.2px;color:var(--accink);margin-bottom:6px}
 .ckrow{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:grid;gap:8px}
 .ckrow.ok{border-left-color:var(--ok)}.ckrow.pd{border-left-color:var(--bad)}.ckrow b{font:700 17px "Barlow Condensed"}
@@ -371,6 +374,10 @@ function checarSite(o){
   const idf=inteiro(o.idfHF)+inteiro(o.idf35);
   (o.idfs||[]).forEach((x,k)=>{const ns=inteiro(o['setores'+tecDe(x.tipo)]);if(!x.setor)E.push([`idf${k}`,`${U(x.id)} ${x.tipo}: escolha o setor`]);else if(ns&&+x.setor>ns)E.push([`idf${k}`,`${U(x.id)} ${x.tipo}: setor S${x.setor} não existe (${ns} setores ${x.tipo})`])});
   if(idf&&(o.idfs||[]).every(x=>x.setor))OK.push(`IDFs: ${(o.idfs||[]).map(fullIdf).join(', ')}`);
+  {const vist={},full=new Set((o.idfs||[]).filter(x=>x.setor).map(fullIdf));
+   for(const m of o.minis||[]){if(!m.idfs.length)A.push(`${m.id} sem IDF vinculado`);if(m.idfs.length===2&&m.idfs[0]===m.idfs[1])E.push(['qtdMini',`${m.id}: o mesmo IDF foi escolhido duas vezes`]);
+     for(const i of m.idfs){if(!full.has(i))E.push(['qtdMini',`${m.id}: ${i} não existe mais no site`]);else if(vist[i]&&vist[i]!==m.id)E.push(['qtdMini',`${i} está em dois MiniQDCA (${vist[i]} e ${m.id})`]);vist[i]=m.id}}
+   if((o.minis||[]).length)OK.push(`${o.minis.length} MiniQDCA: ${o.minis.map(m=>`${m.id} → ${m.idfs.join(', ')||'—'}`).join(' · ')}`)}
   return{E,A,OK};
 }
 
@@ -438,6 +445,8 @@ function validar(r){
   if(inteiro(o.antenas)&&ac.ctos>inteiro(o.antenas))w('ctos.qtd',`CTOs (${ac.ctos}) passam do previsto (${inteiro(o.antenas)})`,'sec5');
   if(inteiro(o.antenas)&&ac.fus>inteiro(o.antenas))w('dgo.qtd',`Antenas fusionadas no DGO (${ac.fus}) passam do previsto (${inteiro(o.antenas)})`,'sec6');
   // demais
+  for(const m of o.minis||[]){const ck=r.checklist.findIndex(c=>c.item===m.id);if(ck<0)continue;const st=r.checklist[ck].st;
+    for(const idf of m.idfs){const i=r.idfs.find(x=>x.id===idf);if(i&&i.ener==='sim'&&st&&st!=='ok'&&st!=='na')w(`checklist.${ck}.st`,`${idf} está energizado, mas o ${m.id} que o alimenta está ${CKS[st]||'sem status'} no checklist`,'secCheck')}}
   r.checklist.forEach((c,k)=>{if(!c.st)e(`checklist.${k}.st`,`Checklist ${c.seg} – ${c.item}: marque OK, Pendente ou N/A`,'secCheck');else if(c.st==='pend'&&!(c.obs||'').trim())e(`checklist.${k}.obs`,`Checklist ${c.seg} – ${c.item}: descreva a pendência`,'secCheck')});
   if(!r.idfs.length)w('','Nenhum IDF numerado no site: numere em Editar site','secIdf');
   const prevI=ultimoIdf(r.obraId,r.data,r.id);
@@ -522,12 +531,18 @@ function renderObra(){
     <p class="help" id="kitNote">Exp. Units, PSUs e DGOs são preenchidos a partir das antenas (1 kit a cada 14). Ajuste se a distribuição física pedir outro número.</p>
   </section>
   <section class="card"><h2>Numeração dos IDFs</h2><div id="idfList"></div></section>
+  <section class="card"><h2>Energia · MiniQDCA</h2><div class="qty"><label for="o_qtdMini" style="margin:0 0 12px">Quantidade de MiniQDCA</label><input id="o_qtdMini" data-o="qtdMini" value="${esc(o.qtdMini||'')}" inputmode="numeric" placeholder="0"></div><div id="miniList"></div><p class="help">Cada MiniQDCA alimenta até 2 IDFs, conforme o projeto. Deixe 0 se o site não usa MiniQDCA.</p></section>
   <section class="card"><h2>Checagem do projeto</h2><ul class="checks" id="checks"></ul></section>
   ${db&&me?`<section class="card"><h2>Executores do site</h2>${(()=>{const ex=S.usuarios.filter(u=>papelDe(u.id)==='executor'&&u.id!==S.dono);carregarPerfis();
     return ex.length?`<div class="stack">${ex.map(u=>`<label class="chk"><input type="checkbox" data-exec="${esc(u.id)}" ${(o.executores||[]).includes(u.id)?'checked':''}>${esc(nomeDe(u.id))}</label>`).join('')}</div><p class="help">Só os executores marcados veem este site e lançam RDOs nele.</p>`:'<p class="note" style="margin:0">Nenhum executor na equipe ainda. Compartilhe o app com os técnicos; depois que abrirem o link, eles aparecem aqui.</p>'})()}</section>`:''}
   <section class="card"><h2>WhatsApp</h2>${F('grupo','Link do grupo da obra','placeholder="https://chat.whatsapp.com/…"')}<p class="help">No WhatsApp: dados do grupo → Convidar via link → Copiar link.</p></section>`;
   $('#bar').hidden=false;$('#bar').innerHTML=`<div class="row"><button class="btn" data-act="voltarObra">Cancelar</button><button class="btn pri" data-act="salvarObra">Salvar site</button></div>`;
-  idfListHTML();checksObra();
+  idfListHTML();miniListHTML();checksObra();
+}
+function miniListHTML(){
+  const o=S.obraEdit,l=syncMinis(o),el=$('#miniList');if(!el)return;
+  const idfs=(o.idfs||[]).filter(x=>x.setor).map(fullIdf);
+  el.innerHTML=l.length?`<div class="stack" style="margin-top:10px">${l.map((m,k)=>`<div class="minir"><span class="nm">${esc(m.id)}</span>${[0,1].map(j=>`<select data-mini="${k}" data-j="${j}" aria-label="IDF ${j+1} do ${esc(m.id)}"><option value="">${j?'2º IDF (opcional)':'IDF alimentado…'}</option>${idfs.map(x=>`<option value="${esc(x)}" ${m.idfs[j]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`).join('')}</div>`).join('')}</div>`:'';
 }
 function idfListHTML(){
   const o=S.obraEdit,l=syncIdfs(o),el=$('#idfList');if(!el)return;
@@ -643,19 +658,25 @@ function selPorta(d,k){
   return `<select data-p="dgo.itens.${k}.pp" aria-label="Porta principal">${op}</select>`;
 }
 /* ---------- checklist ---------- */
-const CHECK=[['INFRA HBTS',[]],['INFRA ENERGIA',[]],['ENERGIA',['QDG','QDCA','QDCA Operadora']]];
+function checkItens(o){
+  const idfs=idfsDoSite(o).map(x=>x.full),minis=(o&&o.minis||[]).map(m=>m.id);
+  return [['INFRA HBTS',[],''],['INFRA ENERGIA',[],''],['ENERGIA',['QDG','QDCA','QDF',...minis,'QDCA Operadora'],''],['INFRA DE IDFs',idfs,'IDFs'],['MONTAGEM DE IDFs',idfs,'IDFs']];
+}
+const miniDe=(o,id)=>(o&&o.minis||[]).find(m=>m.id===id);
+function syncMinis(o){const n=Math.min(20,inteiro(o.qtdMini)),old=o.minis||[];o.minis=Array.from({length:n},(_,k)=>({id:'MiniQDCA_'+pad2(k+1),idfs:(old[k]?.idfs||[]).slice(0,2)}));return o.minis}
 const CKS={ok:'OK',pend:'Pendente',na:'N/A'};
 const ckKey=(seg,it)=>seg+' / '+it;
 function mergeCheck(r){
   const cur={};for(const c of r.checklist||[])cur[ckKey(c.seg,c.item)]=c;
   const ant=S.rdos.filter(x=>x.obraId===r.obraId&&x.id!==r.id&&(x.data||'')<=(r.data||'')&&(x.checklist||[]).length).sort(ordem)[0],prev={};
   if(ant)for(const c of ant.checklist)prev[ckKey(c.seg,c.item)]=c;
-  r.checklist=CHECK.flatMap(([seg,its])=>its.map(item=>{const k=ckKey(seg,item),c=cur[k],p=prev[k];return c?{...c}:{seg,item,st:p?.st||'',obs:p?.st==='pend'?p.obs||'':''}}));
+  r.checklist=checkItens(obraDe(r.obraId)).flatMap(([seg,its])=>its.map(item=>{const k=ckKey(seg,item),c=cur[k],p=prev[k];return c?{...c}:{seg,item,st:p?.st||'',obs:p?.st==='pend'?p.obs||'':''}}));
   return r;
 }
 function ckHTML(c,k){
   const seg=`<div class="seg ck">${Object.entries(CKS).map(([a,b])=>`<button type="button" class="${a==='ok'?'sim':a==='pend'?'nao':'na'}" data-seg="checklist.${k}.st" data-v="${a}" aria-pressed="${c.st===a}">${b}</button>`).join('')}</div>`;
-  return `<div class="ckrow ${c.st==='ok'?'ok':c.st==='pend'?'pd':''}" id="ck-${k}"><b>${esc(c.item)}</b>${seg}${c.st==='pend'?`<input data-p="checklist.${k}.obs" value="${esc(c.obs||'')}" placeholder="O que está pendente? *">`:''}</div>`;
+  const mini=miniDe(obraDe(S.edit.obraId),c.item);
+  return `<div class="ckrow ${c.st==='ok'?'ok':c.st==='pend'?'pd':''}" id="ck-${k}"><b>${esc(c.item)}</b>${mini?`<small class="note" style="margin:-6px 0 0">${mini.idfs.length?'Alimenta '+mini.idfs.map(esc).join(' e '):'Sem IDF vinculado'}</small>`:''}${seg}${c.st==='pend'?`<input data-p="checklist.${k}.obs" value="${esc(c.obs||'')}" placeholder="O que está pendente? *">`:''}</div>`;
 }
 function idfHTML(x,k){
   const seg=(c,v)=>`<div class="seg">${[['sim','Sim'],['nao','Não']].map(([a,b])=>`<button type="button" class="${a}" data-seg="idfs.${k}.${c}" data-v="${a}" aria-pressed="${v===a}">${b}</button>`).join('')}</div>`;
@@ -714,7 +735,7 @@ function renderForm(){
     ${r.idfs.length?r.idfs.map((x,k)=>idfHTML(x,k)).join(''):`<p class="note" style="margin:0">Nenhum IDF numerado neste site. Numere os IDFs em <b>Editar site</b>.</p>`}
   </section>
   <section class="card" id="secCheck"><h2><span class="n">8</span>Checklist *</h2>
-    ${CHECK.map(([seg,its])=>`<div class="ckseg"><div class="t">${esc(seg)}</div>${its.length?r.checklist.map((c,k)=>c.seg===seg?ckHTML(c,k):'').join(''):'<p class="note" style="margin:0">Itens a definir.</p>'}</div>`).join('')}
+    ${checkItens(o).map(([seg,its,grp],i,arr)=>`${grp&&arr[i-1]?.[2]!==grp?`<div class="ckgrp">${esc(grp)}</div>`:''}<div class="ckseg"><div class="t">${esc(seg)}</div>${its.length?r.checklist.map((c,k)=>c.seg===seg?ckHTML(c,k):'').join(''):`<p class="note" style="margin:0">${grp==='IDFs'?'Nenhum IDF numerado no site.':'Itens a definir.'}</p>`}</div>`).join('')}
   </section>
   <section class="card" id="secCump"><h2><span class="n">9</span>Programado × realizado<span class="r" id="aderTot"></span></h2>
     ${r.cumprimento.length?`<p class="help" style="margin:-6px 0 10px">Programação do RDO nº ${pad(r.cumpDe)}. O que não foi realizado precisa de uma ocorrência que explique.</p><div id="cumpList">${r.cumprimento.map(cumpHTML).join('')}</div>`:`<p class="note" style="margin:0">${r.cumpDe?`O RDO nº ${pad(r.cumpDe)} não tinha programação para hoje.`:'Sem RDO anterior com programação para hoje.'}</p>`}
@@ -803,8 +824,9 @@ function pedirLegenda(f,nova){return new Promise(async fim=>{
 /* ---------- eventos ---------- */
 document.addEventListener('input',e=>{
   const t=e.target;
+  if(S.view==='obra'&&t.dataset.mini!=null){const m=S.obraEdit.minis[+t.dataset.mini];m.idfs[+t.dataset.j]=t.value;m.idfs=m.idfs.filter(Boolean);S.dirty=true;checksObra();return}
   if(S.view==='obra'&&t.dataset.exec){const o=S.obraEdit,id=t.dataset.exec,l=new Set(o.executores||[]);t.checked?l.add(id):l.delete(id);o.executores=[...l];S.dirty=true;return}
-  if(S.view==='obra'&&t.dataset.oi!=null){const x=S.obraEdit.idfs[+t.dataset.oi];x.setor=t.value;S.dirty=true;const out=t.parentElement.querySelector('output');if(out)out.textContent=x.setor?fullIdf(x):'—';checksObra();return}
+  if(S.view==='obra'&&t.dataset.oi!=null){const x=S.obraEdit.idfs[+t.dataset.oi];x.setor=t.value;S.dirty=true;miniListHTML();const out=t.parentElement.querySelector('output');if(out)out.textContent=x.setor?fullIdf(x):'—';checksObra();return}
   if(S.view==='obra'&&t.dataset.o&&/^(ant|eus|psus|dgos)(HF|35)$/.test(t.dataset.o)){
     const o=S.obraEdit,[,f,tc]=t.dataset.o.match(/^(ant|eus|psus|dgos)(HF|35)$/);o.kitManual=o.kitManual||{};o[t.dataset.o]=t.value;S.dirty=true;
     const kits=Math.ceil(inteiro(o['ant'+tc])/14);
@@ -814,7 +836,8 @@ document.addEventListener('input',e=>{
   if(S.view==='obra'&&t.dataset.o){S.obraEdit[t.dataset.o]=t.dataset.o==='siteId'?t.value.toUpperCase():t.value;S.dirty=true;
     if(t.dataset.o==='oportunidade'){$('#opHelp').textContent=OPORT[t.value]||'';if(t.value==='AMD 5G'&&!S.obraEdit.sistemas){S.obraEdit.sistemas='5G 3.5';$('#o_sistemas').value='5G 3.5'}}
     if(t.dataset.o==='sistemas'){const o=S.obraEdit;for(const[tc]of TEC)if(!tecOn(o,tc))for(const f of['setores','idf','eus','psus','dgos','ant'])o[f+tc]='';const y=scrollY;renderObra();scrollTo(0,y);return}
-    if(/^(idf|setores)(HF|35)$/.test(t.dataset.o))idfListHTML();
+    if(/^(idf|setores)(HF|35)$/.test(t.dataset.o)){idfListHTML();miniListHTML()}
+    if(t.dataset.o==='qtdMini')miniListHTML();
     checksObra();return}
   if(S.view==='form'&&t.dataset.part){const w=t.closest('.idp'),path=w.dataset.p,q=k=>w.querySelector(`[data-part="${k}"]`);
     // PI é contado por IDF: nova antena recebe o próximo PI livre do IDF
@@ -979,7 +1002,7 @@ async function gerarPDF(r){
   const nc=nCabos(r.obraId,r.data,r),P=pa?String(pa):'—';
   T(['Item','Previsto','Acumulado','%'],[['Antenas instaladas',P,String(ac.ant),pct(ac.ant,pa)],['Cabos lançados',P,`${nc} (${fnum(ac.m)} m)`,pct(nc,pa)],['CTOs fusionadas',P,String(ac.ctos),pct(ac.ctos,pa)],['Antenas fusionadas no DGO',P,String(ac.fus),pct(ac.fus,pa)],['Portas do DGO',pa?String(2*pa):'—',String(2*ac.fus),pct(ac.fus,pa)],...(r.idfs.length?[['IDFs energizados',String(r.idfs.length),String(r.idfs.filter(i=>i.ener==='sim').length),pct(r.idfs.filter(i=>i.ener==='sim').length,r.idfs.length)],['IDFs com espelhamento HBTS',String(r.idfs.length),String(r.idfs.filter(i=>i.esp==='sim').length),pct(r.idfs.filter(i=>i.esp==='sim').length,r.idfs.length)]]:[])],
     {columnStyles:{1:{halign:'right',cellWidth:26},2:{halign:'right',cellWidth:44},3:{halign:'right',cellWidth:18,fontStyle:'bold'}}});
-  if(r.checklist.length){H('Checklist');T(['Segmento','Item','Situação','Observação'],r.checklist.map(c=>[c.seg,c.item,CKS[c.st]||'—',c.st==='pend'?c.obs||'':'']),{columnStyles:{0:{cellWidth:34,fontStyle:'bold'},1:{cellWidth:36},2:{cellWidth:22,halign:'center'}},didParseCell:x=>{if(x.section==='body'&&x.column.index===2){x.cell.styles.fontStyle='bold';x.cell.styles.textColor=x.cell.raw==='OK'?[31,122,77]:x.cell.raw==='Pendente'?[180,35,24]:[93,104,115]}}})}
+  if(r.checklist.length){H('Checklist');T(['Segmento','Item','Situação','Observação'],r.checklist.map(c=>[c.seg,(m=>m&&m.idfs.length?`${c.item}\n(${m.idfs.join(', ')})`:c.item)(miniDe(o,c.item)),CKS[c.st]||'—',c.st==='pend'?c.obs||'':'']),{columnStyles:{0:{cellWidth:34,fontStyle:'bold'},1:{cellWidth:36},2:{cellWidth:22,halign:'center'}},didParseCell:x=>{if(x.section==='body'&&x.column.index===2){x.cell.styles.fontStyle='bold';x.cell.styles.textColor=x.cell.raw==='OK'?[31,122,77]:x.cell.raw==='Pendente'?[180,35,24]:[93,104,115]}}})}
   if(r.idfs.length){const sn=v=>v==='sim'?'Sim':v==='nao'?'Não':'—';H(`IDFs: energização e espelhamento óptico com HBTS`);
     T(['IDF','Tipo','Energizado','Espelhamento HBTS','Pendência'],r.idfs.map(i=>[i.id,i.tipo,sn(i.ener),sn(i.esp),i.pend||'']),{columnStyles:{0:{fontStyle:'bold',cellWidth:28},1:{cellWidth:14},2:{cellWidth:24,halign:'center'},3:{cellWidth:34,halign:'center'}},
       didParseCell:c=>{if(c.section==='body'&&(c.column.index===2||c.column.index===3)){c.cell.styles.textColor=c.cell.raw==='Sim'?[31,122,77]:c.cell.raw==='Não'?[180,35,24]:[29,35,42];c.cell.styles.fontStyle='bold'}}})}
