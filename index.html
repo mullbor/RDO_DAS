@@ -550,7 +550,7 @@ function renderObra(){
 function exListHTML(){
   const o=S.obraEdit,el=$('#exList');if(!el)return;
   if(!o.existente){el.innerHTML='';return}
-  const sel=new Set(o.ckExist||ckExistDefault(o));
+  const sel=new Set((o.ckExist||ckExistDefault(o)).map(k=>CK_ALIAS[k]||k));
   el.innerHTML=`<p class="help" style="margin:10px 0 6px">Marque o que <b>já existe</b> no site. Esses itens não serão cobrados no checklist do RDO.</p>${checkItens(o).filter(([,,g])=>!g).map(([seg,its])=>`<div class="t" style="margin:8px 0 4px">${esc(seg)}</div><div class="stack">${its.map(i=>{const k=ckKey(seg,i.sub,i.item);return `<label class="chk"><input type="checkbox" data-ck="${esc(k)}" ${sel.has(k)?'checked':''}>${esc((i.sub?i.sub+' – ':'')+i.item)}</label>`}).join('')}</div>`).join('')}`;
 }
 function miniListHTML(){
@@ -678,15 +678,16 @@ function checkItens(o){
   const S_=(item,ex,sub,hint)=>({item,t:'s',ex:!!ex,sub:sub||'',hint:hint||''}),D_=(item,ex,hint)=>({item,t:'d',ex:!!ex,sub:'',hint:hint||''});
   const EQ='Equipamentos montados';
   return [
-    ['HBTS',[S_('Bases para racks',1),S_('Infra de EL',1),S_('Infra de RF',1),S_('Infra de TX',1),S_('Pintura da sala',1),S_('Fechamento da sala (gradil) – se aplicável',1),S_('Cadeado Bluetooth',1),S_('Placa da obra'),
+    ['HBTS',[S_('Bases para racks',1),S_('Infra de EL',1),S_('Infra de RF',1),S_('Infra de TX (Abordagem de TX)',1),S_('Pintura da sala',1),S_('Fechamento da sala (gradil) – se aplicável',1),S_('Cadeado Bluetooth',1),S_('Placa da obra'),
       S_('Racks instalados',0,'',rk?`Previsto: ${rk} Racks HBTS${o.oportunidade?' ('+o.oportunidade+')':''}`:''),
       S_('Subracks',0,EQ),S_('AUs',0,EQ),S_('DGOs',0,EQ),S_('Réguas de tomada',0,EQ),S_('Aterramentos',0,EQ),S_('Identificações',0,EQ)],''],
     ['ENERGIA',[S_('Infra de EL',1),D_('QDG',1),D_('QDCA',1),D_('QDCA Operadora'),D_('QDN'),...(o.minis||[]).map(m=>D_(m.id,0,m.idfs.length?'Alimenta '+m.idfs.join(' e '):'Sem IDF vinculado'))],''],
     ['INFRA DE IDFs',idfs.map(i=>S_(i)),'IDFs'],['MONTAGEM DE IDFs',idfs.map(i=>S_(i)),'IDFs']];
 }
-const ckKey=(seg,sub,it)=>[seg,sub,it].filter(Boolean).join(' / ');
+const CK_ALIAS={'HBTS / Infra de TX':'HBTS / Infra de TX (Abordagem de TX)'};
+const ckKey=(seg,sub,it)=>{const k=[seg,sub,it].filter(Boolean).join(' / ');return CK_ALIAS[k]||k};
 const ckExistDefault=o=>checkItens(o).flatMap(([seg,its])=>its.filter(i=>i.ex).map(i=>ckKey(seg,i.sub,i.item)));
-const ehExist=(o,key)=>!!(o&&o.existente&&(o.ckExist||ckExistDefault(o)).includes(key));
+const ehExist=(o,key)=>!!(o&&o.existente&&(o.ckExist||ckExistDefault(o)).map(k=>CK_ALIAS[k]||k).includes(key));
 const miniDe=(o,id)=>(o&&o.minis||[]).find(m=>m.id===id);
 function syncMinis(o){const n=Math.min(20,inteiro(o.qtdMini)),old=o.minis||[];o.minis=Array.from({length:n},(_,k)=>({id:'MiniQDCA_'+pad2(k+1),idfs:(old[k]?.idfs||[]).slice(0,2)}));return o.minis}
 const CKS={ok:'OK',pend:'Pendente',na:'N/A'},SNA={sim:'Sim',nao:'Não',na:'N/A'};
@@ -859,7 +860,7 @@ function pedirLegenda(f,nova){return new Promise(async fim=>{
 document.addEventListener('input',e=>{
   const t=e.target;
   if(S.view==='obra'&&t.dataset.oex){const o=S.obraEdit;o.existente=t.checked;S.dirty=true;exListHTML();return}
-  if(S.view==='obra'&&t.dataset.ck){const o=S.obraEdit,l=new Set(o.ckExist||ckExistDefault(o));t.checked?l.add(t.dataset.ck):l.delete(t.dataset.ck);o.ckExist=[...l];S.dirty=true;return}
+  if(S.view==='obra'&&t.dataset.ck){const o=S.obraEdit,l=new Set((o.ckExist||ckExistDefault(o)).map(k=>CK_ALIAS[k]||k));t.checked?l.add(t.dataset.ck):l.delete(t.dataset.ck);o.ckExist=[...l];S.dirty=true;return}
   if(S.view==='obra'&&t.dataset.mini!=null){const m=S.obraEdit.minis[+t.dataset.mini];m.idfs[+t.dataset.j]=t.value;m.idfs=m.idfs.filter(Boolean);S.dirty=true;checksObra();return}
   if(S.view==='obra'&&t.dataset.exec){const o=S.obraEdit,id=t.dataset.exec,l=new Set(o.executores||[]);t.checked?l.add(id):l.delete(id);o.executores=[...l];S.dirty=true;return}
   if(S.view==='obra'&&t.dataset.oi!=null){const x=S.obraEdit.idfs[+t.dataset.oi];x.setor=t.value;S.dirty=true;miniListHTML();const out=t.parentElement.querySelector('output');if(out)out.textContent=x.setor?fullIdf(x):'—';checksObra();return}
