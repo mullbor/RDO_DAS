@@ -2,6 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<!-- Relatório diário de obra - Implantação DAS
+     © 2026 Marcelo F. Müller Borba. Todos os direitos reservados.
+     Uso, cópia, modificação ou distribuição somente com autorização escrita do autor. -->
+<meta name="author" content="Marcelo F. Müller Borba">
+<meta name="copyright" content="© 2026 Marcelo F. Müller Borba. Todos os direitos reservados.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Relatório diário de obra - Implantação DAS</title>
 <meta name="theme-color" content="#1d232a">
@@ -165,6 +170,7 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accink
 .ckrow{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:grid;gap:8px}
 .ckrow.ok{border-left-color:var(--ok)}.ckrow.pd{border-left-color:var(--bad)}.ckrow b{font:700 17px "Barlow Condensed"}
 .seg button.na[aria-pressed=true]{background:var(--mut);border-color:var(--mut);color:#fff}
+.cred small{display:block;font-size:12px;margin-top:2px;opacity:.85}
 .cred{max-width:820px;margin:8px auto 0;padding:14px max(4vw,16px) 6px;border-top:1px solid var(--line);text-align:center;font-size:13px;color:var(--mut)}
 .hm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:48px;min-height:44px;border:1px solid #4a545e;border-radius:10px;background:transparent;color:#fff;font:600 11px Barlow;padding:4px 6px;flex:none}
 .bar .row .btn{padding-left:8px;padding-right:8px}
@@ -176,7 +182,7 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accink
 <body>
 <header class="top"><div class="row" id="topRow"><div style="flex:1"><h1>Relatório diário de obra</h1><small>Implantação DAS</small></div></div></header>
 <main class="wrap" id="app"><p class="empty">Carregando…</p></main>
-<footer class="cred">Desenvolvido por Marcelo F. Müller Borba</footer>
+<footer class="cred">Desenvolvido por Marcelo F. Müller Borba<br><small>© 2026 Marcelo F. Müller Borba · Todos os direitos reservados · Uso mediante autorização do autor</small></footer>
 <div class="bar" id="bar" hidden></div>
 <div id="layer"></div>
 <script>
@@ -1082,7 +1088,7 @@ async function gerarPDF(r){
   d.setFont('helvetica','bold');d.setFontSize(9);d.setTextColor(...INK);d.text(r.responsavel||'',M,y+5);d.text('Fiscalização / Cliente',M+cw+16,y+5);
   d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(93,104,115);d.text('Responsável técnico',M,y+9.5);d.text('Nome e data',M+cw+16,y+9.5);
   const n=d.getNumberOfPages();
-  for(let p=1;p<=n;p++){d.setPage(p);d.setFontSize(7.5);d.setTextColor(120,130,140);d.text(`RDO nº ${pad(r.numero)} · Site ${nomeSite(o)}`,M,291);d.text(`Página ${p} de ${n}`,W-M,291,{align:'right'})}
+  for(let p=1;p<=n;p++){d.setPage(p);d.setFontSize(7.5);d.setTextColor(120,130,140);d.text(`RDO nº ${pad(r.numero)} · Site ${nomeSite(o)}`,M,291);d.text(`Página ${p} de ${n}`,W-M,291,{align:'right'});d.setFontSize(6.5);d.text('© 2026 Marcelo F. Müller Borba · Todos os direitos reservados',W/2,294.5,{align:'center'})}
   const nome=`RDO-${pad(r.numero)}-${nomeSite(o).normalize('NFD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').slice(0,40)}-${r.data}.pdf`;
   return {blob:d.output('blob'),nome,falhas};
 }
