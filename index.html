@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diário de Obra</title>
+<meta name="theme-color" content="#1d232a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de campo, direta, sem enfeite
+   IDEA: o caderno de RDO de obra, com faixa de sinalização
+   PICTURE: o próprio formulário/lista, em uma coluna calma
+   COLOUR and TYPE: grafite + laranja alta-visibilidade sobre branco; Barlow Condensed / Barlow
+   LAYOUT: faixa grafite no topo, cartões de seção, barra de ação fixa embaixo */
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f5,#111417);--card:light-dark(#fff,#1a1f24);--ink:light-dark(#1d232a,#e8ecef);--mut:light-dark(#5d6873,#9aa5af);--line:light-dark(#dde1e5,#2c333a);--fld:light-dark(#f7f8f9,#14181c);--acc:#ff6a13;--accink:light-dark(#c24a00,#ff8a45);--band:#1d232a;--ok:light-dark(#1f7a4d,#4cc38a);--warn:light-dark(#a15c00,#f2b046);--bad:light-dark(#b42318,#ff7b6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fld);border:1px solid var(--line);border-radius:8px;padding:10px 11px;width:100%;min-height:44px}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label,.lb{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:0 0 4px}
+.top{background:var(--band);color:#fff;padding:18px max(4vw,16px) 22px;position:relative}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:repeating-linear-gradient(-45deg,var(--acc) 0 12px,#1d232a 12px 24px)}
+.top .row{display:flex;align-items:center;gap:12px;max-width:820px;margin:auto}
+.top h1{font-size:34px}.top small{display:block;font:500 14px Barlow;color:#c5ccd3;margin-top:4px}
+.wrap{max-width:820px;margin:auto;padding:16px max(4vw,16px)}
+.btn{border-radius:10px;min-height:44px;padding:10px 16px;font-weight:600;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.pri{background:var(--acc);color:#1d1306;border-color:var(--acc)}
+.btn.ghost{background:transparent;color:#fff;border-color:#4a545e}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn.del{color:var(--bad)}
+.x{border:0;background:none;color:var(--mut);width:44px;height:44px;font-size:22px;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+.card h2{font-size:24px;margin-bottom:12px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card h2 .n{font:600 13px Barlow;color:var(--accink)}
+.card h2 .r{margin-left:auto;font:500 14px Barlow;color:var(--mut)}
+.help{font-size:13px;color:var(--mut);margin:4px 0 0}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stack>*+*{margin-top:10px}
+.frente{border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:10px;padding:12px;margin-bottom:12px;display:grid;gap:10px}
+.ih{display:flex;gap:8px;align-items:center}.ih>*:first-child{flex:1}
+.qty{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:end}
+.lst:empty{display:none}
+.lst{background:var(--fld);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:10px;display:grid;gap:8px}
+.lst .t{font-size:13px;font-weight:600;color:var(--accink)}
+.ids{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.ids input,.lr input{background:var(--card)}
+.up{text-transform:uppercase}
+.lr{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.lr.c3{grid-template-columns:28px minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}
+.lr.c4{grid-template-columns:28px minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,1fr)}
+.ro{background:transparent;border-style:dashed;color:var(--ink);font-weight:600;padding:10px 6px}
+.prow select{padding:10px 2px 10px 6px;font-size:15px}
+.idlist{display:grid;gap:8px}
+.lr1{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:start}.lr1>b{font:700 16px "Barlow Condensed";color:var(--mut);text-align:center;padding-top:12px}
+.idp{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr) minmax(0,.9fr);gap:6px;border-radius:10px}
+.idp select,.idp input{background:var(--card);padding:10px 4px 10px 8px;font-size:15px}
+.idp output{grid-column:1/-1;font:600 13px ui-monospace,Menlo,Consolas,monospace;color:var(--ok);letter-spacing:.2px;overflow-wrap:anywhere}
+.idp output.inc{color:var(--warn)}
+.idp.err{box-shadow:0 0 0 2px var(--bad);padding:2px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.prow.m{grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,.8fr)}
+.prow select,.prow input{background:var(--card)}
+.lr b{font:700 16px "Barlow Condensed";color:var(--mut);text-align:center}
+.chk{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 10px;min-height:44px;font-size:14px;font-weight:600;color:var(--ink);margin:0;cursor:pointer}
+.chk input{flex:none;width:20px;height:20px;min-height:0;padding:0;accent-color:var(--acc)}
+.tot{font-size:14px;color:var(--mut)}.tot b{color:var(--ink);font:700 20px "Barlow Condensed"}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.ph{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--fld);position:relative}
+.ph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#0002}
+.ph input{border:0;border-top:1px solid var(--line);border-radius:0;font-size:14px}
+.ph .x{position:absolute;top:4px;right:4px;background:#000a;color:#fff;border-radius:50%;width:36px;height:36px;font-size:18px}
+.ph .upl{position:absolute;inset:0 0 auto;aspect-ratio:4/3;display:grid;place-items:center;background:#000a;color:#fff;font-size:14px}
+.addph{display:grid;place-items:center;border:2px dashed var(--line);border-radius:10px;aspect-ratio:4/3;color:var(--mut);font-weight:600;cursor:pointer;text-align:center;padding:8px}
+.addph input{display:none}
+.addph.cam{background:var(--acc);color:#1d1306;border:0;gap:4px;align-content:center;font-size:17px}
+.sigbox{border:1px solid var(--line);border-radius:10px;background:#fff;position:relative;height:150px;touch-action:none}
+.sigbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.sigbox span{position:absolute;left:12px;bottom:10px;color:#9aa3ab;font-size:13px;pointer-events:none}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom));z-index:5}
+.bar .row{max-width:820px;margin:auto;display:flex;gap:10px}.bar .btn{flex:1}
+.new{width:100%;min-height:64px;font-size:20px;font-family:"Barlow Condensed";margin-bottom:18px}
+.obras{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));margin-bottom:22px}
+.obra{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;color:var(--ink)}
+.obra[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.obra h3{font-size:24px}.obra p{margin:2px 0 10px;color:var(--mut);font-size:14px}
+.pg{display:grid;gap:8px}.pg div{font-size:13px;color:var(--mut)}.pg b{color:var(--ink)}
+.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:3px}.meter i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.sh{display:flex;align-items:baseline;gap:10px;margin:6px 0 10px}.sh h2{font-size:26px;flex:1}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rdo{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border:0;border-top:1px solid var(--line);cursor:pointer;width:100%;background:none;text-align:left;color:var(--ink)}
+.rdo:first-child{border-top:0}
+.rdo .no{font:700 26px "Barlow Condensed";color:var(--accink)}
+.rdo small{display:block;color:var(--mut);font-size:13px}
+.tag{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap;border:1px solid currentColor}
+.tag.fin{color:var(--ok)}.tag.ras{color:var(--warn)}
+.empty{padding:28px 18px;text-align:center;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.banner{background:light-dark(#fff4e8,#2a1f14);border:1px solid light-dark(#ffd2ad,#5a3a1d);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+.checks{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.checks li{display:flex;gap:8px;font-size:14px;padding:8px 10px;border-radius:8px;background:var(--fld);border-left:4px solid var(--ok)}
+.checks li.e{border-left-color:var(--bad)}.checks li.a{border-left-color:var(--warn)}
+.checks li::before{content:"✓";font-weight:700;color:var(--ok)}.checks li.e::before{content:"✕";color:var(--bad)}.checks li.a::before{content:"!";color:var(--warn)}
+.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:end center;z-index:20}
+.modal .box{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px;max-height:92vh;overflow:auto}
+.modal h2{font-size:26px}.modal .row{display:flex;gap:10px}.modal .row .btn{flex:1}
+@media(min-width:600px){.modal{place-items:center}.modal .box{border-radius:16px}}
+.errs{display:grid;gap:6px;max-height:50vh;overflow:auto}
+.errl{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);border-left:4px solid var(--bad);background:var(--fld);color:var(--ink);border-radius:8px;padding:10px 12px;min-height:44px}
+.errl.a{border-left-color:var(--warn)}
+.errl span{margin-left:auto;font-weight:600;color:var(--accink);flex:none}
+.err,input.err,textarea.err,select.err,.chk.err{border-color:var(--bad)!important;box-shadow:0 0 0 1px var(--bad)}
+.btn.wa{display:flex;align-items:center;justify-content:center;text-decoration:none;background:#25d366;color:#06301a;border-color:#25d366}
+.passos{margin:0;padding-left:20px;font-size:14px;color:var(--mut);display:grid;gap:6px}
+.idf{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;display:grid;gap:10px}
+.idf.ok{border-left-color:var(--ok)}.idf.pd{border-left-color:var(--warn)}
+.idf b{font:700 20px "Barlow Condensed"}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;border:1px solid var(--line);background:var(--fld);color:var(--ink);border-radius:8px;min-height:44px;font-weight:600}
+.seg button.sim[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.seg button.nao[aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:#fff}
+.seg.err button{border-color:var(--bad)}
+.cjrow{border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:grid;gap:6px}
+.cjrow.ok{border-left-color:var(--ok)}.cjrow b{font:700 18px "Barlow Condensed"}.cjrow small{color:var(--mut);font-size:13px}
+.cjs{display:flex;flex-wrap:wrap;gap:6px}
+.cj{font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--fld);border:1px dashed var(--line);color:var(--mut);white-space:nowrap}
+.cj.on{background:light-dark(#e6f4ec,#173326);border:1px solid var(--ok);color:var(--ok)}
+details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accink);padding:8px 0;min-height:44px;display:flex;align-items:center}
+.tq{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-items:center;margin-top:14px}
+.tq .th{font:700 16px "Barlow Condensed";text-align:center;color:var(--ink)}.tq .th.off{color:var(--mut);text-decoration:line-through}
+.tq .tl{font-size:14px;font-weight:600;color:var(--mut)}
+.tq input{text-align:center}.tq input.auto{border-style:dashed;color:var(--accink);font-weight:600}.tq input:disabled{opacity:.45}
+.idfs{display:grid;gap:6px}
+.idfr{display:grid;grid-template-columns:70px 100px minmax(0,1fr);gap:8px;align-items:center}
+.idfr .nm{font:700 17px "Barlow Condensed"}.idfr output{font:600 13px ui-monospace,Menlo,Consolas,monospace;color:var(--ok)}
+.idp{grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important}
+.cump{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;display:grid;gap:8px}
+.cump.ok{border-left-color:var(--ok)}.cump.pd{border-left-color:var(--bad)}
+.seg.st button{font-size:14px;padding:0 4px}
+.seg button.real[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.seg button.parc[aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:#fff}
+.pess{display:flex;gap:12px;padding:14px;border-top:1px solid var(--line);align-items:flex-start}.pess:first-child{border-top:0}
+.pess img{width:44px;height:44px;border-radius:50%;flex:none;background:var(--fld)}.pess small{display:block;color:var(--mut);font-size:13px}
+.btn.wa.feito{background:var(--card);color:var(--ok);border-color:var(--ok)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:90vw;text-align:center}
+@media(max-width:600px){.lr.c4{grid-template-columns:24px repeat(3,minmax(0,1fr))}.lr.c4>:nth-child(2){grid-column:2/-1}.lr.c4>:nth-child(3){grid-column:2}.lr.c4>:nth-child(4){grid-column:3}.lr.c4>:nth-child(5){grid-column:4}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.top h1{font-size:30px}.lr.c3{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr)}.lr.c3>:nth-child(2){grid-column:2/-1}.lr.c3>:nth-child(3){grid-column:2}.lr.c3>:nth-child(4){grid-column:3}}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .25s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="top"><div class="row" id="topRow"><div style="flex:1"><h1>Diário de Obra</h1><small>Relatório diário de obra (RDO)</small></div></div></header>
+<main class="wrap" id="app"><p class="empty">Carregando…</p></main>
+<div class="bar" id="bar" hidden></div>
+<div id="layer"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const hoje=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const fmtData=s=>s?new Date(s+'T12:00').toLocaleDateString('pt-BR'):'';
+const semana=s=>s?new Date(s+'T12:00').toLocaleDateString('pt-BR',{weekday:'long'}):'';
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const int=v=>Math.max(0,Math.min(100,Math.floor(num(v))));
+const inteiro=v=>Math.max(0,Math.floor(num(v)));
+const fnum=n=>(Math.round(n*100)/100).toLocaleString('pt-BR');
+const pad=n=>String(n||0).padStart(3,'0');
+const U=s=>String(s||'').trim().toUpperCase();
+const RX_ID=/^S(\d+)_(IDF_\d+)_(HF|3\.5)_PI_(\d+)$/;
+const idOk=id=>!!id&&RX_ID.test(U(id));
+const pad2=n=>String(n).padStart(2,'0');
+function parseId(v){const m=String(v||'').toUpperCase().match(/^S(\d+|\?)_(IDF_\d+|\?)_(HF|3\.5|\?)_PI_(\d+|\?)$/);return m?{s:m[1],i:m[2],t:m[3],n:m[4]}:null}
+const normIdf=v=>{const m=String(v||'').toUpperCase().replace(/[\s-]+/g,'_').match(/^IDF_?(\d+)$/);return m?'IDF_'+pad2(+m[1]):String(v||'').toUpperCase()};
+const pk=(d,p)=>`DGO${d.dgo||'?'}-P${+p}`;
+const dgoNome=v=>v?'DGO '+String(v).replace('-',' '):'DGO';
+const dgoTxt=d=>`${dgoNome(d.dgo)} · ${U(d.pp)}/${U(d.pb)}`;
+const TEC=[['HF','HF (legado)'],['35','3.5 (5G)']];
+const tecOn=(o,t)=>t==='HF'?o.sistemas!=='5G 3.5':o.sistemas!=='LEGADO';
+function totaisSite(o){
+  if(o.eusHF===undefined&&o.eus35===undefined){const k=o.sistemas==='5G 3.5'?'35':'HF';for(const f of['eus','psus','dgos'])o[f+k]=o[f]||'';o['ant'+k]=o.antenas||''}
+  const sm=f=>inteiro(o[f+'HF'])+inteiro(o[f+'35']);
+  o.eus=sm('eus');o.psus=sm('psus');o.dgos=sm('dgos');o.antenas=sm('ant');return o;
+}
+function dgosDoSite(o,tec){const l=[];for(const[t,n]of[['HF',inteiro(o.dgosHF)],['3.5',inteiro(o.dgos35)]])if(!tec||tec===t)for(let j=1;j<=n;j++)l.push(`${t}-${j}`);if(!l.length&&!tec&&inteiro(o.dgos))for(let j=1;j<=inteiro(o.dgos);j++)l.push(String(j));return l}
+const OPORT={'ANCHOR 4G/5G':'Implantação do zero: construção de HBTS da sharing + tecnologia LEGADO para uma operadora.','COLLO 4G/5G':'Sítio existente: operadora entra em HBTS existente, com tecnologia LEGADO e/ou 5G.','AMD 5G':'Ampliação de tecnologia de uma operadora existente.'};
+const SIST={'5G 3.5':1,'LEGADO':2,'LEGADO + 5G':3};
+const PROG=[['antenas','Instalação de antenas','un'],['cabos','Lançamento de cabos','cabos'],['ctos','Instalação/fusão de CTOs','CTOs'],['dgo','Fusão no DGO','antenas'],['energ','Energização de IDF',''],['espelh','Espelhamento óptico com HBTS',''],['outros','Outros','']];
+const progDe=k=>PROG.find(x=>x[0]===k)||PROG[PROG.length-1];
+const QUANT=new Set(['antenas','cabos','ctos','dgo']);
+const ST={real:'Realizada',parc:'Parcial',nao:'Não realizada'};
+const OCOR=['Falta de material','Acesso não liberado','Interferência de terceiros','Divergência com o projeto','Acidente / incidente','Equipamento com defeito','Outros'];
+const AREAS=['Sala técnica','Shaft','Pavimento','Subsolo / garagem','Cobertura','Área externa'];
+
+let S={obras:[],rdos:[],view:'home',filtro:null,edit:null,obraEdit:null,dirty:false,errs:null};
+let db=null,assets=null,dl=null,mode='carregando';
+/* ---------- usuários: gestor × executor ---------- */
+let usr=null,me=null,souDono=false,perfis={};
+S.usuarios=[];S.equipe={};S.gestores=[];
+const ehGestor=()=>!db||souDono||(!!me&&S.gestores.includes(me));
+const papelDe=id=>S.gestores.includes(id)?'gestor':'executor';
+const obrasVis=()=>ehGestor()?S.obras:S.obras.filter(o=>(o.executores||[]).includes(me));
+const rdosVis=()=>{const ids=new Set(obrasVis().map(o=>o.id));return S.rdos.filter(r=>ids.has(r.obraId))};
+const nomeDe=id=>(S.equipe[id]?.apelido)||(perfis[id]?.name)||'Pessoa sem nome';
+let perfisPend=false;
+function carregarPerfis(){if(!usr||perfisPend)return;const ids=[...new Set([...S.usuarios.map(u=>u.id),...S.rdos.map(r=>r.autor).filter(Boolean)])];if(!ids.length)return;perfisPend=true;
+  usr.profiles(ids).then(ps=>{perfisPend=false;const mud=ids.some(i=>(perfis[i]?.name||'')!==(ps[i]?.name||''));perfis={...perfis,...ps};if(mud&&S.view!=='form'&&S.view!=='obra')render()})}
+const fotoCache={};
+const nomeSite=o=>o?(o.siteId||o.nome||'Site'):'Site removido';
+
+/* ---------- armazenamento local (IndexedDB, neste aparelho) ---------- */
+let IDB=null;
+function idbAbrir(){return new Promise((ok,no)=>{const q=indexedDB.open('diario-de-obra',1);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('fotos'))d.createObjectStore('fotos')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+function idb(store,modo,fn){return new Promise((ok,no)=>{const t=IDB.transaction(store,modo),st=t.objectStore(store);let r;const q=fn(st);if(q)q.onsuccess=()=>{r=q.result};t.oncomplete=()=>ok(r);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})}
+const kvGet=k=>idb('kv','readonly',s=>s.get(k)),kvSet=(k,v)=>idb('kv','readwrite',s=>{s.put(v,k)});
+const fotoGet=id=>idb('fotos','readonly',s=>s.get(id)),fotoSet=(id,b)=>idb('fotos','readwrite',s=>{s.put(b,id)}),fotoDel=id=>idb('fotos','readwrite',s=>{s.delete(id)});
+async function persistir(col){try{await kvSet(col,JSON.parse(JSON.stringify(S[col])))}catch(e){console.error(e);toast('Não foi possível salvar neste aparelho (sem espaço?)');throw e}}
+async function salvar(col,obj){
+  const o=JSON.parse(JSON.stringify(obj)),arr=S[col],i=arr.findIndex(x=>x.id===o.id),ant=i>=0?arr[i]:null;
+  i<0?arr.push(o):arr[i]=o;await persistir(col);
+  if(col==='rdos'&&ant){const fica=new Set(o.fotos.map(f=>f.id));for(const f of ant.fotos||[])if(!fica.has(f.id))fotoDel(f.id).catch(()=>{})}
+}
+async function apagar(col,id){const x=S[col].find(v=>v.id===id);S[col]=S[col].filter(v=>v.id!==id);await persistir(col);if(col==='rdos')for(const f of x?.fotos||[])fotoDel(f.id).catch(()=>{})}
+async function guardarFoto(id,blob){await fotoSet(id,blob);fotoCache[id]=URL.createObjectURL(blob)}
+async function fotoBlob(f){try{return await fotoGet(f.id)}catch(e){return null}}
+async function fotoSrc(f){
+  if(fotoCache[f.id])return fotoCache[f.id];
+  const b=await fotoBlob(f);if(b)fotoCache[f.id]=URL.createObjectURL(b);
+  return fotoCache[f.id]||'';
+}
+function erroSalvar(e){
+  console.error(e);
+  toast('Não foi possível salvar neste aparelho. Verifique o espaço livre.');
+}
+
+/* ---------- utilidades ---------- */
+let tt;function toast(m){clearTimeout(tt);$('#layer').querySelector('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.textContent=m;$('#layer').append(d);tt=setTimeout(()=>d.remove(),3200)}
+function perguntar(msg,okTxt='Confirmar',perigo=false){return new Promise(ok=>{
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box"><h2>${esc(msg)}</h2><div class="row"><button class="btn" data-r="0">Cancelar</button><button class="btn ${perigo?'del':'pri'}" data-r="1">${esc(okTxt)}</button></div></div>`;
+  m.onclick=e=>{const r=e.target.dataset.r;if(r!=null||e.target===m){m.remove();ok(r==='1')}};
+  $('#layer').append(m)})}
+const obraDe=id=>S.obras.find(o=>o.id===id);
+const ordem=(a,b)=>(b.data||'').localeCompare(a.data||'')||num(b.numero)-num(a.numero);
+const rdosDa=id=>S.rdos.filter(r=>r.obraId===id).sort(ordem);
+function getP(o,p){return p.split('.').reduce((t,k)=>t==null?t:t[k],o)}
+function setP(o,p,v){const k=p.split('.');let t=o;for(let i=0;i<k.length-1;i++)t=t[k[i]];t[k.at(-1)]=v}
+
+/* modelo do RDO (tolerante a registros antigos) */
+function norm(r){
+  r.frentes=r.frentes||[];r.ocorrencias=r.ocorrencias||[];r.fotos=r.fotos||[];
+  r.antenas=r.antenas||{qtd:'',ids:[]};r.cabos=r.cabos||{qtd:'',lances:[]};r.ctos=r.ctos||{qtd:'',itens:[]};r.dgo=r.dgo||{qtd:'',itens:[]};
+  for(const f of r.frentes)f.tecnicos=f.tecnicos||[];
+  r.programacao=r.programacao||[];
+  for(const x of r.ocorrencias)x.id=x.id||uid();
+  return r;
+}
+const tecnicosDo=r=>[...new Set((r.frentes||[]).flatMap(f=>(f.tecnicos||[]).map(t=>t.trim()).filter(Boolean)))];
+const metros=r=>(r.cabos?.lances||[]).reduce((s,l)=>s+num(l.m),0);
+
+/* acumulados do site (RDOs até a data do RDO, incluindo ele) */
+function acum(obraId,ate,atual){
+  const a={ant:0,fus:0,lances:0,m:0,ctos:0,antIds:{},fusIds:{},caboIds:{},ctoIds:{},portas:{}};
+  const lista=S.rdos.filter(x=>x.obraId===obraId&&(!atual||x.id!==atual.id)&&(!ate||(x.data||'')<=ate));
+  if(atual)lista.push(atual);
+  for(const x0 of lista){const eh=atual&&x0===atual,x={antenas:{ids:x0.antenas?.ids||[]},cabos:{lances:x0.cabos?.lances||[]},ctos:{itens:x0.ctos?.itens||[]},dgo:{itens:x0.dgo?.itens||[]}};
+    for(const id of x.antenas.ids)if(idOk(id)){a.ant++;if(!eh)a.antIds[U(id)]=x.numero}
+    for(const l of x.cabos.lances)if(l.id||num(l.m)){a.lances++;a.m+=num(l.m);if(!eh&&l.id)a.caboIds[U(l.id)]=x.numero}
+    for(const c of x.ctos.itens)if(idOk(c.id)){a.ctos++;if(!eh)a.ctoIds[U(c.id)]=x.numero}
+    for(const d of x.dgo.itens)if(idOk(d.antena)){a.fus++;if(!eh){a.fusIds[U(d.antena)]=x.numero;if(num(d.pp))a.portas[pk(d,d.pp)]=x.numero;if(num(d.pb))a.portas[pk(d,d.pb)]=x.numero}}
+  }
+  return a;
+}
+/* Conjunto = antena + cabo + CTO com o mesmo ID (podem ser feitos em qualquer ordem) */
+function conjuntos(obraId,ate,atual){
+  const m={},g=id=>m[id]=m[id]||{id};
+  const lista=S.rdos.filter(x=>x.obraId===obraId&&(!atual||x.id!==atual.id)&&(!ate||(x.data||'')<=ate)).sort((a,b)=>(a.data||'').localeCompare(b.data||'')||num(a.numero)-num(b.numero));
+  if(atual)lista.push(atual);
+  for(const x of lista){const hj=x===atual;
+    for(const id of x.antenas?.ids||[])if(idOk(id))Object.assign(g(U(id)),{ant:{rdo:x.numero,hj}});
+    for(const l of x.cabos?.lances||[])if(idOk(l.id)){const c=g(U(l.id));c.cabo={rdo:x.numero,m:(c.cabo?.m||0)+num(l.m),hj:hj||c.cabo?.hj}}
+    for(const c of x.ctos?.itens||[])if(idOk(c.id))Object.assign(g(U(c.id)),{cto:{rdo:x.numero,pri:!!c.pri,bak:!!c.bak,hj}});
+    for(const d of x.dgo?.itens||[])if(idOk(d.antena))Object.assign(g(U(d.antena)),{dgo:{rdo:x.numero,dgo:d.dgo,pp:d.pp,pb:d.pb,hj}});
+  }
+  for(const c of Object.values(m)){c.falta=[!c.ant&&'antena',!c.cabo&&'cabo',!c.cto&&'CTO',c.cto&&!(c.cto.pri&&c.cto.bak)&&'fusão da CTO',!c.dgo&&'fusão no DGO'].filter(Boolean);c.ok=!c.falta.length;c.hj=[c.ant,c.cabo,c.cto,c.dgo].some(v=>v&&v.hj)}
+  return Object.values(m).sort((a,b)=>a.id.localeCompare(b.id,'pt',{numeric:true}));
+}
+function idsConjSite(obraId){const s=new Set();for(const c of conjuntos(obraId,null,S.edit&&S.edit.obraId===obraId?S.edit:null))s.add(c.id);return[...s]}
+function conjHTML(c){
+  const ch=(on,txt)=>`<span class="cj ${on?'on':''}">${on?'✓':'—'} ${txt}</span>`;
+  return `<div class="cjrow ${c.ok?'ok':''}"><b>${esc(c.id)}</b><div class="cjs">${ch(c.ant,'Antena')}${ch(c.cabo,c.cabo?fnum(c.cabo.m)+' m':'Cabo')}${ch(c.cto,'CTO'+(c.cto&&!(c.cto.pri&&c.cto.bak)?' (fusão pend.)':''))}${ch(c.dgo,'DGO')}</div><small>${c.ok?'Conjunto completo':'Falta: '+esc(c.falta.join(', '))}</small></div>`;
+}
+function portasUsadas(r,exceptIdx){
+  const m={};
+  for(const x of S.rdos)if(x.obraId===r.obraId&&x.id!==r.id)for(const d of x.dgo?.itens||[])for(const p of [d.pp,d.pb])if(num(p))m[pk(d,p)]=`${U(d.antena)||'?'} · RDO ${pad(x.numero)}`;
+  r.dgo.itens.forEach((d,k)=>{if(k===exceptIdx)return;for(const p of [d.pp,d.pb])if(num(p))m[pk(d,p)]=`${U(d.antena)||'linha '+(k+1)} · hoje`});
+  return m;
+}
+const nCabos=(obraId,ate,atual)=>conjuntos(obraId,ate,atual).filter(c=>c.cabo).length;
+function idsAntenasSite(obraId){const s=new Set();for(const x of S.rdos)if(x.obraId===obraId)for(const id of x.antenas?.ids||[])if(id)s.add(U(id));if(S.edit&&S.edit.obraId===obraId)for(const id of S.edit.antenas.ids)if(id)s.add(U(id));return[...s]}
+function nomesTecnicos(){const s=new Set();for(const x of S.rdos)for(const t of tecnicosDo(x))s.add(t);return[...s].sort()}
+
+/* ---------- IDFs ---------- */
+const tecDe=t=>t==='HF'?'HF':'35';
+const fullIdf=x=>`S${x.setor||'?'}_${U(x.id)}_${x.tipo}`;
+function syncIdfs(o){
+  const old=o.idfs||[],out=[];
+  for(const[tp,f]of[['HF','idfHF'],['3.5','idf35']]){const ant=old.filter(x=>x.tipo===tp);
+    for(let k=0;k<inteiro(o[f])&&k<60;k++)out.push({id:'IDF_'+pad2(k+1),tipo:tp,setor:ant[k]?.setor||(inteiro(o['setores'+tecDe(tp)])===1?'1':'')})}
+  o.idfs=out;return out;
+}
+function idfsDoSite(o){return(o&&o.idfs||[]).filter(x=>U(x.id)&&x.setor).map(x=>({...x,full:fullIdf(x)}))}
+function ultimoIdf(obraId,ate,excetoId){
+  const ant=S.rdos.filter(x=>x.obraId===obraId&&x.id!==excetoId&&(!ate||(x.data||'')<=ate)&&(x.idfs||[]).length).sort(ordem)[0];
+  const m={};if(ant)for(const i of ant.idfs)m[U(i.id)]={...i,rdo:ant.numero};return m;
+}
+function mergeIdfs(r){
+  const o=obraDe(r.obraId),cur={};for(const i of r.idfs||[])cur[U(i.id)]=i;
+  const prev=ultimoIdf(r.obraId,r.data,r.id);
+  r.idfs=idfsDoSite(o).map(x=>{const k=x.full,c=cur[k],p=prev[k];return c?{...c,id:k,tipo:x.tipo}:{id:k,tipo:x.tipo,ener:p?.ener||'',esp:p?.esp||'',pend:p&&(p.ener==='nao'||p.esp==='nao')?p.pend||'':''}});
+  return r;
+}
+function statusIdfsSite(o){
+  const lista=idfsDoSite(o),m=ultimoIdf(o.id);let en=0,es=0;
+  for(const x of lista){const s=m[x.full];if(s?.ener==='sim')en++;if(s?.esp==='sim')es++}
+  return{n:lista.length,en,es};
+}
+
+/* ---------- premissas do site ---------- */
+function checarSite(o){
+  const E=[],A=[],OK=[];totaisSite(o);
+  const rk=inteiro(o.racks);
+  if(!U(o.siteId))E.push(['siteId','Informe o Site ID']);
+  if(!(o.endereco||'').trim())E.push(['endereco','Informe o endereço do site']);
+  if(!o.oportunidade)E.push(['oportunidade','Escolha o tipo de oportunidade']);
+  if(!o.sistemas)E.push(['sistemas','Escolha os sistemas a instalar']);
+  const min=SIST[o.sistemas]||1;
+  if(rk<min)E.push(['racks',`Racks: mínimo de ${min} para ${o.sistemas||'o sistema'}`]);else OK.push(`${rk} rack(s) — mínimo ${min} para ${o.sistemas}`);
+  for(const[f,n]of[['eus','Expansion Units'],['psus','PSUs'],['dgos','DGOs 36p']]){const v=inteiro(o[f]);if(v>3*rk)E.push([f+'HF',`${n} (HF + 3.5 = ${v}): máximo 3 por rack, ${3*rk} com ${rk} rack${rk===1?'':'s'}`])}
+  for(const[t,rot]of TEC){if(!o.sistemas)break;const T=t==='35'?'3.5':'HF',g=f=>inteiro(o[f+t]);
+    if(!tecOn(o,t)){if(['setores','idf','eus','psus','dgos','ant'].some(f=>g(f)))E.push([`ant${t}`,`O sistema ${o.sistemas} não tem ${T}: zere as quantidades ${T}`]);continue}
+    const an=g('ant'),eu=g('eus'),ps=g('psus'),dg=g('dgos'),idf=g('idf'),se=g('setores');
+    if(!se)E.push([`setores${t}`,`Informe os setores ${T}`]);else if(se>5)E.push([`setores${t}`,`Setores ${T}: máximo de 5`]);else if(se>3)A.push(`Setores ${T}: ${se} setores é exceção (o padrão é até 3). Confirme no projeto`);
+    if(!an)E.push([`ant${t}`,`Informe as antenas ${T}`]);
+    if(!idf)E.push([`idf${t}`,`Informe os IDFs ${T}`]);
+    for(const[f,v,n]of[['eus',eu,'Expansion Units'],['psus',ps,'PSUs'],['dgos',dg,'DGOs']])if(idf&&v>3*idf)E.push([f+t,`${n} ${T}: cada IDF comporta até 3 kits (${3*idf} com ${idf} IDF ${T})`]);
+    if(an){const n=Math.ceil(an/14);
+      if(ps<n)E.push([`psus${t}`,`${an} antenas ${T} exigem pelo menos ${n} PSU(s) ${T}`]);
+      if(eu<n)E.push([`eus${t}`,`${an} antenas ${T} exigem pelo menos ${n} Expansion Unit(s) ${T}`]);
+      if(dg<n)E.push([`dgos${t}`,`${an} antenas ${T} exigem pelo menos ${n} DGO(s) ${T}`]);
+      if(ps>=n&&eu>=n&&dg>=n)OK.push(`${T}: ${an} antenas — capacidade de ${14*Math.min(ps,eu,dg)} com os kits ${T}`)}
+    if((eu||ps||dg)&&!(eu===ps&&ps===dg))A.push(`Kits ${T} incompletos: ${dg} DGO, ${ps} PSU, ${eu} EU (cada kit tem 1 de cada)`);else if(eu)OK.push(`${eu} kit(s) de expansão ${T} completos`);
+  }
+  const idf=inteiro(o.idfHF)+inteiro(o.idf35);
+  (o.idfs||[]).forEach((x,k)=>{const ns=inteiro(o['setores'+tecDe(x.tipo)]);if(!x.setor)E.push([`idf${k}`,`${U(x.id)} ${x.tipo}: escolha o setor`]);else if(ns&&+x.setor>ns)E.push([`idf${k}`,`${U(x.id)} ${x.tipo}: setor S${x.setor} não existe (${ns} setores ${x.tipo})`])});
+  if(idf&&(o.idfs||[]).every(x=>x.setor))OK.push(`IDFs: ${(o.idfs||[]).map(fullIdf).join(', ')}`);
+  return{E,A,OK};
+}
+
+/* ---------- validação do RDO ---------- */
+function validar(r){
+  const E=[],A=[],e=(k,msg,sec)=>E.push({k,msg,sec}),w=(k,msg,sec)=>A.push({k,msg,sec});
+  const o=obraDe(r.obraId)||{},ac=acum(r.obraId,r.data,r),cj={};for(const c of conjuntos(r.obraId,r.data,r))cj[c.id]=c;
+  if(!r.obraId)e('obraId','Escolha o site','sec1');
+  if(!r.data)e('data','Informe a data','sec1');
+  if(!(num(r.numero)>0))e('numero','Informe o nº do RDO','sec1');
+  if(!r.frentes.length)e('','Cadastre pelo menos 1 frente de atividade','sec2');
+  r.frentes.forEach((f,i)=>{const F=`Frente ${i+1}`;
+    if(!(f.area||'').trim())e(`frentes.${i}.area`,`${F}: informe a área de atuação`,'sec2');
+    if(!int(f.qtd))e(`frentes.${i}.qtd`,`${F}: informe a quantidade de técnicos`,'sec2');
+    f.tecnicos.forEach((t,k)=>{if(!t.trim())e(`frentes.${i}.tecnicos.${k}`,`${F}: falta o nome do técnico ${k+1}`,'sec2')});
+    if(!(f.atividades||'').trim())e(`frentes.${i}.atividades`,`${F}: descreva as atividades desenvolvidas`,'sec2');
+  });
+  const vistos={};r.frentes.forEach((f,i)=>f.tecnicos.forEach((t,k)=>{const n=t.trim().toLowerCase();if(!n)return;if(vistos[n]!=null&&vistos[n]!==i)w(`frentes.${i}.tecnicos.${k}`,`${t.trim()} está em duas frentes`,'sec2');vistos[n]=i}));
+  const dup=(lista,ant,rot,sec,kf)=>{const v={};lista.forEach((x,k)=>{const id=U(x);if(!idOk(id))return;if(v[id])e(kf(k),`${rot} ${id} repetido neste RDO`,sec);else if(ant[id])e(kf(k),`${rot} ${id} já lançado no RDO nº ${pad(ant[id])}`,sec);v[id]=1})};
+  // padrão de ID dos conjuntos
+  const idfFull=new Set(idfsDoSite(o).map(x=>x.full)),idfSet={};for(const x of idfsDoSite(o))idfSet[`${U(x.id)}_${x.tipo}`]=x.full;
+  const porChave={};for(const c of conjuntos(r.obraId,null,r)){const k=chavePI(c.id);if(k)(porChave[k]=porChave[k]||new Set()).add(c.id)}
+  const chkId=(v,key,rot,sec)=>{const id=U(v);if(!id)return;const m=parseId(id);
+    {const k=chavePI(id),out=k?[...(porChave[k]||[])].filter(x=>x!==id):[];if(out.length&&!id.includes('?'))e(key,`${rot} ${id}: o ${m.i}_${m.t} já tem o PI_${pad2(+m.n)} como ${out[0]} (a numeração de PI é por IDF)`,sec)}
+    if(!m)e(key,`${rot} "${id}" fora do padrão (ex.: S1_IDF_01_HF_PI_01)`,sec);
+    else if(id.includes('?'))e(key,`${rot}: ID incompleto (${id})`,sec);
+    else if(!idfFull.has(`S${m.s}_${m.i}_${m.t}`)){const certo=idfSet[`${m.i}_${m.t}`];e(key,certo?`${rot} ${id}: o ${m.i} ${m.t} é do setor ${certo.split('_')[0]} (${certo})`:`${rot} ${id}: ${m.i} ${m.t} não existe no site`,sec)}};
+  r.antenas.ids.forEach((v,k)=>chkId(v,`antenas.ids.${k}`,'Antena','sec3'));
+  r.cabos.lances.forEach((l,k)=>chkId(l.id,`cabos.lances.${k}.id`,'Cabo','sec4'));
+  r.ctos.itens.forEach((c,k)=>chkId(c.id,`ctos.itens.${k}.id`,'CTO','sec5'));
+  r.dgo.itens.forEach((d,k)=>chkId(d.antena,`dgo.itens.${k}.antena`,'DGO','sec6'));
+  // antenas
+  if(r.antenas.qtd!==''&&num(r.antenas.qtd)!==int(r.antenas.qtd))e('antenas.qtd','Antenas: use número inteiro','sec3');
+  r.antenas.ids.forEach((v,k)=>{if(!U(v))e(`antenas.ids.${k}`,`Antenas: falta o ID da antena ${k+1}`,'sec3')});
+  dup(r.antenas.ids,ac.antIds,'ID de antena','sec3',k=>`antenas.ids.${k}`);
+  if(inteiro(o.antenas)&&ac.ant>inteiro(o.antenas))w('antenas.qtd',`Acumulado de antenas (${ac.ant}) passa do previsto no projeto (${inteiro(o.antenas)})`,'sec3');
+  // cabos
+  r.cabos.lances.forEach((l,k)=>{if(!U(l.id))e(`cabos.lances.${k}.id`,`Cabos: falta o ID do lance ${k+1}`,'sec4');if(!(num(l.m)>0))e(`cabos.lances.${k}.m`,`Cabos: falta a metragem do lance ${k+1}`,'sec4')});
+  dup(r.cabos.lances.map(l=>l.id),ac.caboIds,'Lance de cabo','sec4',k=>`cabos.lances.${k}.id`);
+  // CTOs
+  r.ctos.itens.forEach((c,k)=>{if(!U(c.id))e(`ctos.itens.${k}.id`,`CTOs: falta o ID da CTO ${k+1}`,'sec5');
+    if(!c.pri||!c.bak)e(`ctos.itens.${k}.${!c.pri?'pri':'bak'}`,`CTO ${U(c.id)||k+1}: falta fusionar a fibra ${!c.pri?'principal':'backup'}`,'sec5')});
+  dup(r.ctos.itens.map(c=>c.id),ac.ctoIds,'CTO','sec5',k=>`ctos.itens.${k}.id`);
+  r.ctos.itens.forEach((c,k)=>{const id=U(c.id);if(id&&!cj[id]?.cabo)e(`ctos.itens.${k}.id`,`CTO ${id}: só pode ser instalada em cabo já lançado (cabo ${id} não consta)`,'sec5')});
+  // DGO
+  const pv={};
+  r.dgo.itens.forEach((d,k)=>{const a=U(d.antena);
+    if(!a)e(`dgo.itens.${k}.antena`,`DGO: falta o ID da antena ${k+1}`,'sec6');
+    else if(idOk(a)&&!cj[a]?.cabo)w(`dgo.itens.${k}.antena`,`Conjunto ${a} fusionado no DGO, mas o cabo ${a} ainda não foi lançado`,'sec6');
+    const dn=String(d.dgo||''),todos=dgosDoSite(o),pt=parseId(d.antena)?.t;
+    if(!todos.includes(dn))e(`dgo.itens.${k}.dgo`,`${dgoNome(dn)} não existe no projeto`,'sec6');
+    else if((pt==='HF'||pt==='3.5')&&dn.includes('-')&&dn.split('-')[0]!==pt)e(`dgo.itens.${k}.dgo`,`Antena ${pt} não pode ser fusionada no ${dgoNome(dn)}`,'sec6');
+    if(!String(d.pp).trim())e(`dgo.itens.${k}.pp`,`DGO: escolha a porta da antena ${a||k+1}`,'sec6');
+    for(const[c,p,nome,par]of[['pp',d.pp,'principal',1],['pb',d.pb,'backup',0]]){const P=String(p).trim();if(!P)continue;const key=`dgo.itens.${k}.${c}`;
+      if(!/^\d+$/.test(P)){e(key,`Porta ${nome} "${P}" inválida: use o número da porta`,'sec6');continue}
+      const n=+P;
+      if(n<1||n>28){e(key,`Porta ${n}: as portas 1 a 28 são as de antena${n>28&&n<=36?' (29 a 36 não são usadas para antenas)':''}`,'sec6');continue}
+      if(n%2!==par)e(key,`Porta ${n} não pode ser ${nome}: ${par?'principal usa porta ímpar':'backup usa porta par'}`,'sec6');
+      const K=pk(d,n);
+      if(pv[K])e(key,`${dgoNome(dn)} porta ${n} usada duas vezes neste RDO`,'sec6');else if(ac.portas[K])e(key,`${dgoNome(dn)} porta ${n} já usada no RDO nº ${pad(ac.portas[K])}`,'sec6');pv[K]=1}
+    if(/^\d+$/.test(String(d.pp).trim())&&/^\d+$/.test(String(d.pb).trim())&&+d.pp%2===1&&+d.pb!==+d.pp+1)w(`dgo.itens.${k}.pb`,`Antena ${a||k+1}: principal ${+d.pp} com backup ${+d.pb}; o par esperado é ${+d.pp}/${+d.pp+1}`,'sec6');
+  });
+  dup(r.dgo.itens.map(d=>d.antena),ac.fusIds,'Antena','sec6',k=>`dgo.itens.${k}.antena`);
+  if(inteiro(o.antenas)&&nCabos(r.obraId,r.data,r)>inteiro(o.antenas))w('cabos.qtd',`Cabos lançados (${nCabos(r.obraId,r.data,r)}) passam do previsto (${inteiro(o.antenas)}): cada cabo é de um conjunto com antena`,'sec4');
+  if(inteiro(o.antenas)&&ac.ctos>inteiro(o.antenas))w('ctos.qtd',`CTOs (${ac.ctos}) passam do previsto (${inteiro(o.antenas)})`,'sec5');
+  if(inteiro(o.antenas)&&ac.fus>inteiro(o.antenas))w('dgo.qtd',`Antenas fusionadas no DGO (${ac.fus}) passam do previsto (${inteiro(o.antenas)})`,'sec6');
+  // demais
+  if(!r.idfs.length)w('','Nenhum IDF numerado no site: numere em Editar site','secIdf');
+  const prevI=ultimoIdf(r.obraId,r.data,r.id);
+  r.idfs.forEach((x,k)=>{
+    if(!x.ener)e(`idfs.${k}.ener`,`IDF ${x.id}: informe se está energizado`,'secIdf');
+    if(!x.esp)e(`idfs.${k}.esp`,`IDF ${x.id}: informe se há espelhamento óptico com a HBTS`,'secIdf');
+    if((x.ener==='nao'||x.esp==='nao')&&!(x.pend||'').trim())e(`idfs.${k}.pend`,`IDF ${x.id}: descreva a pendência`,'secIdf');
+    const p=prevI[x.id];
+    if(p&&p.ener==='sim'&&x.ener==='nao')w(`idfs.${k}.ener`,`IDF ${x.id} estava energizado no RDO nº ${pad(p.rdo)} e agora consta como não`,'secIdf');
+    if(p&&p.esp==='sim'&&x.esp==='nao')w(`idfs.${k}.esp`,`IDF ${x.id} tinha espelhamento no RDO nº ${pad(p.rdo)} e agora consta como não`,'secIdf');
+  });
+  r.cumprimento.forEach((c,k)=>{const st=statusDe(r,c),rot=progDe(c.tipo)[1];
+    if(!st)e(`cumprimento.${k}.status`,`Programado “${rot}”: informe se foi realizado`,'secCump');
+    else if((st==='parc'||st==='nao')&&!r.ocorrencias.some(o=>o.id===c.ocorr))e(`cumprimento.${k}.ocorr`,`Programado “${rot}” ${ST[st].toLowerCase()}: vincule a ocorrência que explica`,'secCump');
+    if(c.manual&&QUANT.has(c.tipo)&&inteiro(c.qtd)){const f=realizado(r,c.tipo),sg=sugerido(r,c);if(sg&&sg!==st)w(`cumprimento.${k}.status`,`“${rot}”: marcado como ${ST[st]}, mas a produção do dia (${f} de ${inteiro(c.qtd)}) indica ${ST[sg]}`,'secCump')}
+  });
+  if(!r.programacao.length)e('','Informe as atividades programadas para o dia seguinte','secProg');
+  r.programacao.forEach((x,i)=>{if(QUANT.has(x.tipo)){if(!inteiro(x.qtd))e(`programacao.${i}.qtd`,`Programação ${i+1}: informe a quantidade prevista`,'secProg')}else if(!(x.desc||'').trim())e(`programacao.${i}.desc`,`Programação ${i+1}: descreva a atividade`,'secProg')});
+  r.ocorrencias.forEach((x,i)=>{if(!x.desc.trim())e(`ocorrencias.${i}.desc`,`Ocorrência ${i+1}: descreva o que aconteceu`,'sec7')});
+  if(!r.fotos.length)e('','Inclua pelo menos 1 foto do dia','sec8');
+  r.fotos.forEach((f,i)=>{if(!(f.legenda||'').trim())e(`fotos.${i}.legenda`,`Foto ${i+1}: falta a legenda`,'sec8')});
+  if(!(r.responsavel||'').trim())e('responsavel','Informe o responsável técnico','sec9');
+  if(!r.assinatura)e('','Falta a assinatura do responsável','sec9');
+  return{E,A};
+}
+
+/* ---------- tela inicial ---------- */
+function render(){
+  if(S.view==='form')return renderForm();
+  if(S.view==='obra')return renderObra();
+  if(S.view==='equipe')return renderEquipe();
+  const G=ehGestor(),OB=obrasVis(),RD=rdosVis();
+  $('#topRow').innerHTML=`<div style="flex:1"><h1>Diário de Obra</h1><small>${me&&db?`${G?'Gestor':'Executor'} · ${esc(nomeDe(me)==='Pessoa sem nome'?'você':nomeDe(me))}`:'Relatório diário de obra (RDO)'}</small></div>${G?`${db&&me?'<button class="btn ghost sm" data-act="equipe">Equipe</button>':''}<button class="btn ghost sm" data-act="novaObra">+ Site</button>`:''}`;
+  $('#bar').hidden=true;
+  const ban=(S.rascunho&&S.rascunho.edit?`<div class="banner" style="border-color:var(--acc)"><b>Há um RDO não salvo</b> (RDO nº ${pad(S.rascunho.edit.numero)} · ${esc(nomeSite(obraDe(S.rascunho.edit.obraId)))} · ${new Date(S.rascunho.ts).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}).<div class="g2" style="margin-top:8px"><button class="btn sm pri" data-act="retomar">Continuar preenchendo</button><button class="btn sm" data-act="descartar">Descartar</button></div></div>`:'')+`<div class="banner">Os dados e as fotos ficam guardados <b>só neste celular</b>. ${S.ultimoBackup?`Último backup: ${esc(fmtData(S.ultimoBackup))}.`:'Faça backup de vez em quando.'} <button class="btn sm" data-act="backup" style="margin-top:6px">Backup / restaurar</button></div>`;
+  if(!G&&!OB.length){$('#app').innerHTML=ban+`<div class="card empty"><h2 style="justify-content:center">Nenhum site atribuído a você</h2><p>Peça ao gestor para atribuir os sites em que você vai trabalhar. Assim que ele fizer isso, eles aparecem aqui.</p></div>`;return}
+  if(!S.obras.length){
+    $('#app').innerHTML=ban+`<div class="card empty"><h2 style="justify-content:center">Nenhum site cadastrado</h2><p>Cadastre o site com o escopo do projeto (oportunidade, racks, kits, antenas e IDFs). Ele vira a base para acompanhar os RDOs.</p><button class="btn pri" data-act="novaObra">Cadastrar site</button></div>`;return}
+  const f=S.filtro&&OB.some(o=>o.id===S.filtro)?S.filtro:null;
+  const lista=(f?rdosDa(f):[...RD].sort(ordem)).slice(0,60);
+  const bar=(l,v,t,u='')=>`<div>${l}: <b>${fnum(v)}${t?` de ${fnum(t)}`:''}</b>${u}${t?`<div class="meter"><i style="width:${Math.min(100,Math.round(v/t*100))}%"></i></div>`:''}</div>`;
+  $('#app').innerHTML=ban+`<button class="btn pri new" data-act="novoRdo">+ Novo RDO de hoje</button>
+  <div class="sh"><h2>Sites</h2><span class="note">toque para filtrar</span></div>
+  <div class="obras">${OB.map(o=>{const a=acum(o.id),n=S.rdos.filter(r=>r.obraId===o.id).length,pa=inteiro(o.antenas);
+    return `<div class="obra" role="button" tabindex="0" data-filtro="${esc(o.id)}" aria-pressed="${f===o.id}"><div class="ih"><h3>${esc(nomeSite(o))}</h3>${G?`<button class="btn sm" data-editobra="${esc(o.id)}">Editar</button>`:''}</div><p>${esc(o.oportunidade||'')}${o.oportunidade?' · ':''}${n} RDO${n===1?'':'s'}${o.endereco?' · '+esc(o.endereco):''}${G&&db&&me?` · ${(o.executores||[]).length?(o.executores||[]).map(nomeDe).map(esc).join(', '):'<b style="color:var(--warn)">sem executor</b>'}`:''}</p>
+    <div class="pg">${(()=>{const ad=aderenciaSite(o.id);return ad==null?'':`<div>Aderência à programação (últimos RDOs): <b>${Math.round(ad*100)}%</b><div class="meter"><i style="width:${Math.round(ad*100)}%;background:${ad>=.8?'var(--ok)':ad>=.5?'var(--warn)':'var(--bad)'}"></i></div></div>`})()}${bar('Antenas instaladas',a.ant,pa)}${bar('Cabos lançados',nCabos(o.id),pa,` <span>(${fnum(a.m)} m)</span>`)}${bar('CTOs fusionadas',a.ctos,pa)}${bar('Antenas fusionadas no DGO',a.fus,pa)}${(()=>{const c=conjuntos(o.id);return c.length?bar('Conjuntos completos (antena + cabo + CTO + DGO)',c.filter(x=>x.ok).length,pa||c.length):''})()}${(()=>{const s=statusIdfsSite(o);return s.n?bar('IDFs energizados',s.en,s.n)+bar('IDFs com espelhamento óptico (HBTS)',s.es,s.n):''})()}</div></div>`}).join('')}</div>
+  <div class="sh"><h2>${f?'RDOs · '+esc(nomeSite(obraDe(f))):'Últimos RDOs'}</h2>${f?'<button class="btn sm" data-filtro="">Ver todos</button>':''}</div>
+  <div class="list">${lista.length?lista.map(r=>`<button class="rdo" data-abrir="${esc(r.id)}"><span class="no">${pad(r.numero)}</span><span><b>${esc(fmtData(r.data))}</b> <span style="color:var(--mut)">${esc(semana(r.data))}</span><small>${esc(nomeSite(obraDe(r.obraId)))} · ${tecnicosDo(r).length} técnico(s) · ${(r.antenas?.ids||[]).filter(Boolean).length} antena(s)${G&&r.autor?' · por '+esc(nomeDe(r.autor)):''}</small></span><span class="tag ${r.status==='finalizado'?'fin':'ras'}">${r.status==='finalizado'?'Finalizado':'Rascunho'}</span></button>`).join(''):'<p class="empty">Nenhum RDO ainda. Toque em “Novo RDO de hoje”.</p>'}</div>`;
+}
+
+/* ---------- equipe (gestor) ---------- */
+function renderEquipe(){
+  $('#topRow').innerHTML=`<button class="x" style="color:#fff" data-act="home" aria-label="Voltar">←</button><div style="flex:1"><h1>Equipe</h1><small>Gestores e executores</small></div>`;
+  $('#bar').hidden=true;carregarPerfis();
+  const L=[...S.usuarios].sort((a,b)=>((papelDe(b.id)==='gestor'||b.id===S.dono)-(papelDe(a.id)==='gestor'||a.id===S.dono))||nomeDe(a.id).localeCompare(nomeDe(b.id)));
+  $('#app').innerHTML=`<div class="banner">Para entrar na equipe, a pessoa abre o link do app uma vez (compartilhe pelo botão Compartilhar do app). Depois ela aparece aqui e você define o papel dela e os sites.</div>
+  <div class="list">${L.length?L.map(u=>{const p=perfis[u.id]||{},dono=u.id===S.dono,n=S.obras.filter(o=>(o.executores||[]).includes(u.id)).length;
+    return `<div class="pess"><img src="${esc(p.avatarUrl||'')}" alt=""><div class="stack" style="flex:1;min-width:0"><div><b>${esc(p.name||'Pessoa sem nome')}</b>${u.id===me?' <span class="tag">você</span>':''}${p.email?`<small>${esc(p.email)}</small>`:''}</div>
+      <input data-ap="${esc(u.id)}" value="${esc(S.equipe[u.id]?.apelido||'')}" placeholder="Apelido (ex.: João – equipe Norte)">
+      <div class="g2"><select data-papel="${esc(u.id)}" ${dono||u.id===me?'disabled':''}><option value="executor" ${papelDe(u.id)==='executor'&&!dono?'selected':''}>Executor</option><option value="gestor" ${papelDe(u.id)==='gestor'||dono?'selected':''}>Gestor</option></select><span class="note" style="margin:0;align-self:center">${dono?'Dono do app':papelDe(u.id)==='executor'?`${n} site(s) atribuído(s)`:'Vê todos os sites'}</span></div></div></div>`}).join(''):'<p class="empty">Ninguém abriu o app ainda além de você.</p>'}</div>`;
+}
+
+/* ---------- cadastro do site ---------- */
+function abrirObra(o){S.obraEdit=o?totaisSite(JSON.parse(JSON.stringify(o))):{id:uid(),siteId:'',endereco:'',oportunidade:'',sistemas:'',setoresHF:'',setores35:'',racks:'',eus:'',psus:'',dgos:'',antenas:'',idfHF:'',idf35:'',cliente:'',responsavel:'',grupo:''};S.view='obra';S.errs=null;render();scrollTo(0,0)}
+function renderObra(){
+  const o=S.obraEdit,novo=!S.obras.some(x=>x.id===o.id);
+  $('#topRow').innerHTML=`<button class="x" style="color:#fff" data-act="voltarObra" aria-label="Voltar">←</button><div style="flex:1"><h1>${novo?'Novo site':esc(nomeSite(o))}</h1><small>Escopo do projeto — base para o acompanhamento</small></div>${novo?'':'<button class="btn ghost sm" data-act="excluirObra">Excluir</button>'}`;
+  const F=(k,l,a='')=>`<div><label for="o_${k}">${l}</label><input id="o_${k}" data-o="${k}" value="${esc(o[k])}" ${a}></div>`;
+  const N=(k,l)=>F(k,l,'inputmode="numeric" placeholder="0"');
+  $('#app').innerHTML=`
+  <section class="card"><h2>Identificação do site</h2><div class="stack">
+    ${F('siteId','Site ID *','class="up" placeholder="Ex.: SPO-1234" autocapitalize="characters"')}${F('endereco','Endereço do site *')}
+    <div><label for="o_oportunidade">Oportunidade *</label><select id="o_oportunidade" data-o="oportunidade"><option value="">Escolha…</option>${Object.keys(OPORT).map(k=>`<option ${o.oportunidade===k?'selected':''}>${k}</option>`).join('')}</select><p class="help" id="opHelp">${esc(OPORT[o.oportunidade]||'')}</p></div>
+    <div><label for="o_sistemas">Sistemas a instalar *</label><select id="o_sistemas" data-o="sistemas"><option value="">Escolha…</option>${Object.keys(SIST).map(k=>`<option ${o.sistemas===k?'selected':''}>${k}</option>`).join('')}</select></div>
+    <div class="g2">${F('cliente','Cliente / operadora')}${F('responsavel','Responsável técnico')}</div>
+  </div></section>
+  <section class="card"><h2>Equipamentos do projeto</h2>
+    <div class="g2">${N('racks','Racks *')}</div>
+    <div class="tq"><span></span>${TEC.map(([t,r])=>`<span class="th ${tecOn(o,t)?'':'off'}">${r}</span>`).join('')}
+      ${[['ant','Antenas'],['eus','Exp. Units'],['psus','PSUs'],['dgos','DGOs 36p'],['setores','Setores'],['idf','IDFs']].map(([f,l])=>`<span class="tl">${l} *</span>${TEC.map(([t])=>`<input id="o_${f+t}" data-o="${f+t}" class="${['eus','psus','dgos'].includes(f)&&!(o.kitManual||{})[f+t]&&o[f+t]?'auto':''}" value="${esc(tecOn(o,t)?o[f+t]??'':'')}" inputmode="numeric" placeholder="${tecOn(o,t)?'0':'—'}" ${tecOn(o,t)?'':'disabled'} aria-label="${l} ${t==='35'?'3.5':'HF'}">`).join('')}`).join('')}
+    </div>
+    <p class="help" id="kitNote">Exp. Units, PSUs e DGOs são preenchidos a partir das antenas (1 kit a cada 14). Ajuste se a distribuição física pedir outro número.</p>
+  </section>
+  <section class="card"><h2>Numeração dos IDFs</h2><div id="idfList"></div></section>
+  <section class="card"><h2>Checagem do projeto</h2><ul class="checks" id="checks"></ul></section>
+  ${db&&me?`<section class="card"><h2>Executores do site</h2>${(()=>{const ex=S.usuarios.filter(u=>papelDe(u.id)==='executor'&&u.id!==S.dono);carregarPerfis();
+    return ex.length?`<div class="stack">${ex.map(u=>`<label class="chk"><input type="checkbox" data-exec="${esc(u.id)}" ${(o.executores||[]).includes(u.id)?'checked':''}>${esc(nomeDe(u.id))}</label>`).join('')}</div><p class="help">Só os executores marcados veem este site e lançam RDOs nele.</p>`:'<p class="note" style="margin:0">Nenhum executor na equipe ainda. Compartilhe o app com os técnicos; depois que abrirem o link, eles aparecem aqui.</p>'})()}</section>`:''}
+  <section class="card"><h2>WhatsApp</h2>${F('grupo','Link do grupo da obra','placeholder="https://chat.whatsapp.com/…"')}<p class="help">No WhatsApp: dados do grupo → Convidar via link → Copiar link.</p></section>`;
+  $('#bar').hidden=false;$('#bar').innerHTML=`<div class="row"><button class="btn" data-act="voltarObra">Cancelar</button><button class="btn pri" data-act="salvarObra">Salvar site</button></div>`;
+  idfListHTML();checksObra();
+}
+function idfListHTML(){
+  const o=S.obraEdit,l=syncIdfs(o),el=$('#idfList');if(!el)return;
+  if(!l.length){el.innerHTML='<p class="note" style="margin:0">Informe a quantidade de IDFs HF e 3.5 acima.</p>';return}
+  el.innerHTML=TEC.filter(([t])=>tecOn(o,t)).map(([t,rot])=>{const tp=t==='HF'?'HF':'3.5',ns=Math.max(1,inteiro(o['setores'+t])||1);
+    const it=l.map((x,k)=>[x,k]).filter(([x])=>x.tipo===tp);if(!it.length)return '';
+    return `<div class="t" style="margin:10px 0 6px">${rot}</div><div class="idfs">${it.map(([x,k])=>`<div class="idfr"><span class="nm">${esc(x.id)}</span><select data-oi="${k}" data-o-k="idf${k}" aria-label="Setor do ${esc(x.id)} ${tp}"><option value="">Setor…</option>${Array.from({length:ns},(_,j)=>`<option value="${j+1}" ${String(x.setor)===String(j+1)?'selected':''}>S${j+1}</option>`).join('')}</select><output>${x.setor?esc(fullIdf(x)):'—'}</output></div>`).join('')}</div>`}).join('');
+}
+function checksObra(){
+  const c=checarSite(S.obraEdit),el=$('#checks');if(!el)return c;
+  el.innerHTML=[...c.E.map(([,m])=>`<li class="e">${esc(m)}</li>`),...c.A.map(m=>`<li class="a">${esc(m)}</li>`),...c.OK.map(m=>`<li>${esc(m)}</li>`)].join('')||'<li class="a">Preencha os campos para checar</li>';
+  document.querySelectorAll('[data-o]').forEach(i=>i.classList.toggle('err',!!S.errs&&c.E.some(([k])=>k===i.dataset.o)));
+  document.querySelectorAll('[data-oi]').forEach(i=>i.classList.toggle('err',!!S.errs&&c.E.some(([k])=>k===i.dataset.oK)));
+  return c;
+}
+
+/* ---------- RDO ---------- */
+/* ---------- programação × realizado ---------- */
+function rdoAnterior(r){return S.rdos.filter(x=>x.obraId===r.obraId&&x.id!==r.id&&((x.data||'')<(r.data||'')||((x.data||'')===(r.data||'')&&num(x.numero)<num(r.numero)))).sort(ordem)[0]}
+function mergeProg(r,forcar){
+  if(r.cumprimento&&!forcar)return r;
+  const ant=rdoAnterior(r);
+  r.cumpDe=ant?ant.numero:null;
+  r.cumprimento=(ant?.programacao||[]).map(x=>({tipo:x.tipo,desc:x.desc||'',qtd:x.qtd||'',status:'',manual:false,ocorr:''}));
+  return r;
+}
+function realizado(r,tipo){
+  if(tipo==='antenas')return r.antenas.ids.filter(idOk).length;
+  if(tipo==='cabos')return r.cabos.lances.filter(l=>idOk(l.id)).length;
+  if(tipo==='ctos')return r.ctos.itens.filter(c=>U(c.id)).length;
+  if(tipo==='dgo')return r.dgo.itens.filter(d=>idOk(d.antena)).length;
+  if(tipo==='energ')return r.idfs.filter(i=>i.ener==='sim').length;
+  if(tipo==='espelh')return r.idfs.filter(i=>i.esp==='sim').length;
+  return null;
+}
+function sugerido(r,c){
+  if(!QUANT.has(c.tipo))return '';
+  const feito=realizado(r,c.tipo),prev=inteiro(c.qtd);
+  if(!prev)return feito?'real':'nao';
+  return feito>=prev?'real':feito>0?'parc':'nao';
+}
+const statusDe=(r,c)=>c.manual?c.status:(sugerido(r,c)||c.status);
+function aderencia(r){const l=(r.cumprimento||[]);if(!l.length)return null;let s=0;for(const c of l){const st=statusDe(r,c);s+=st==='real'?1:st==='parc'?.5:0}return s/l.length}
+function aderenciaSite(obraId){const l=S.rdos.filter(x=>x.obraId===obraId&&(x.cumprimento||[]).length).sort(ordem).slice(0,5);if(!l.length)return null;
+  const v=l.map(x=>aderencia(norm(JSON.parse(JSON.stringify(x))))).filter(v=>v!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+function cumpHTML(c,k){
+  const r=S.edit,st=statusDe(r,c),auto=!c.manual&&QUANT.has(c.tipo),[,rot,un]=progDe(c.tipo),feito=realizado(r,c.tipo);
+  const seg=`<div class="seg st">${Object.entries(ST).map(([a,b])=>`<button type="button" class="${a}" data-seg="cumprimento.${k}.status" data-v="${a}" aria-pressed="${st===a}">${b}</button>`).join('')}</div>`;
+  const precisa=st==='parc'||st==='nao';
+  const ops=r.ocorrencias.map((o,i)=>`<option value="${esc(o.id)}" ${c.ocorr===o.id?'selected':''}>${i+1}. ${esc(o.tipo)}${o.desc?' – '+esc(o.desc.slice(0,40)):''}</option>`).join('');
+  return `<div class="cump ${st==='real'?'ok':precisa?'pd':''}" id="cump-${k}"><div><b>${esc(rot)}</b>${c.desc?` · ${esc(c.desc)}`:''}</div>
+    ${QUANT.has(c.tipo)?`<div class="tot">Programado: <b>${inteiro(c.qtd)||'—'}</b> ${esc(un)} · Realizado hoje: <b>${feito}</b>${auto?' <span class="tag">automático</span>':''}</div>`:''}
+    ${seg}
+    ${precisa?`<div class="ih"><select data-p="cumprimento.${k}.ocorr" aria-label="Ocorrência que explica"><option value="">Vincular a ocorrência que explica… *</option>${ops}</select><button class="btn sm" data-act="novaOcorr" data-k="${k}">+ Nova</button></div>`:''}</div>`;
+}
+function novoRdo(obraId){
+  const vis=obrasVis();obraId=obraId&&vis.some(o=>o.id===obraId)?obraId:S.filtro&&vis.some(o=>o.id===S.filtro)?S.filtro:(vis[0]&&vis[0].id);const o=obraDe(obraId)||{};
+  const prox=Math.max(0,...S.rdos.filter(r=>r.obraId===obraId).map(r=>num(r.numero)))+1;
+  return norm({id:uid(),obraId,numero:prox,data:hoje(),frentes:[{area:'',qtd:'',tecnicos:[],atividades:''}],ocorrencias:[],fotos:[],obs:'',responsavel:o.responsavel||'',assinatura:'',status:'rascunho',autor:me||''});
+}
+function abrir(r){S.errs=null;S.edit=mergeProg(mergeIdfs(norm(JSON.parse(JSON.stringify(r)))));S.view='form';S.dirty=false;render();scrollTo(0,0)}
+
+const LST={
+  antenas:{arr:'ids',mk:()=>''},cabos:{arr:'lances',mk:()=>({id:'',m:''})},ctos:{arr:'itens',mk:()=>({id:'',pri:false,bak:false})},dgo:{arr:'itens',mk:()=>({antena:'',dgo:'',pp:'',pb:''})}
+};
+const cfg=k=>k.startsWith('frentes.')?{arr:'tecnicos',mk:()=>''}:LST[k];
+function ajustar(key){const obj=getP(S.edit,key),c=cfg(key),n=int(obj.qtd),a=obj[c.arr]=obj[c.arr]||[];a.length=Math.min(a.length,n);while(a.length<n)a.push(c.mk())}
+function corpo(key){
+  const obj=getP(S.edit,key),I=(p,v,a='')=>`<input data-p="${p}" value="${esc(v)}" ${a}>`;
+  if(key.startsWith('frentes.')){const t=obj.tecnicos;return t.length?`<div class="t">Técnicos desta frente *</div><div class="ids">${t.map((v,k)=>I(`${key}.tecnicos.${k}`,v,`placeholder="Técnico ${k+1}" list="dlTec" autocomplete="off"`)).join('')}</div>`:''}
+  if(key==='antenas'){const t=obj.ids;return t.length?`<div class="t">ID ${t.length===1?'da antena instalada':`das ${t.length} antenas instaladas`} *</div><div class="idlist">${t.map((v,k)=>`<div class="lr1"><b>${k+1}</b>${idPick(`antenas.ids.${k}`,v)}</div>`).join('')}</div>`:''}
+  if(key==='cabos'){const t=obj.lances;return t.length?`<div class="t">ID e metragem de cada lance *</div>${t.map((l,k)=>`<div class="lr1"><b>${k+1}</b><div class="stack">${idPick(`cabos.lances.${k}.id`,l.id)}${I(`cabos.lances.${k}.m`,l.m,'inputmode="decimal" placeholder="Metragem (m)"')}</div></div>`).join('')}`:''}
+  if(key==='ctos'){const t=obj.itens;return t.length?`<div class="t">Cabo (ID) de cada CTO e fibras fusionadas *</div>${t.map((c,k)=>`<div class="lr1"><b>${k+1}</b><div class="stack">${selCabo(c.id,k)}<div class="g2"><label class="chk" data-k="ctos.itens.${k}.pri"><input type="checkbox" data-p="ctos.itens.${k}.pri" ${c.pri?'checked':''}>Principal</label><label class="chk" data-k="ctos.itens.${k}.bak"><input type="checkbox" data-p="ctos.itens.${k}.bak" ${c.bak?'checked':''}>Backup</label></div></div></div>`).join('')}`:''}
+  if(key==='dgo'){const t=obj.itens,o=obraDe(S.edit.obraId)||{};
+    return t.length?`<div class="t">Antena e portas do DGO *</div>${t.map((d,k)=>{const tec=(parseId(d.antena)||{}).t,ops=dgosDoSite(o,tec==='HF'||tec==='3.5'?tec:null);
+      if(ops.length&&!ops.includes(String(d.dgo)))d.dgo=ops[0];const multi=ops.length>1;
+      return `<div class="lr1"><b>${k+1}</b><div class="stack">${idPick(`dgo.itens.${k}.antena`,d.antena)}<div class="prow ${multi?'m':''}">${multi?`<select data-p="dgo.itens.${k}.dgo" aria-label="DGO">${ops.map(v=>`<option value="${esc(v)}" ${String(d.dgo)===v?'selected':''}>${esc(dgoNome(v))}</option>`).join('')}</select>`:''}${selPorta(d,k)}<input class="ro" data-p="dgo.itens.${k}.pb" value="${esc(d.pb?'Bkp '+d.pb:'')}" placeholder="Backup" readonly tabindex="-1" aria-label="Porta backup"></div></div></div>`}).join('')}`:''}
+  return '';
+}
+const lid=k=>'L-'+k.replace(/\./g,'_');
+function idPick(path,val,rot){
+  const o=obraDe(S.edit.obraId)||{},m=parseId(val)||{},idfs=idfsDoSite(o),cur=m.i&&m.i!=='?'?`S${m.s}_${m.i}_${m.t}`:'';
+  const bad=val&&!parseId(val);
+  return `<div class="idp" data-p="${path}" data-idp="1"><select data-part="i" aria-label="IDF"><option value="">IDF…</option>${idfs.map(x=>`<option value="${esc(x.full)}" ${cur===x.full?'selected':''}>${esc(x.full)}</option>`).join('')}</select>
+    <input data-part="n" value="${esc(m.n&&m.n!=='?'?m.n:'')}" inputmode="numeric" placeholder="PI nº" aria-label="Ponto de irradiação" autocomplete="off">
+    <output>${val&&!bad?esc(U(val)):bad?'ID antigo: '+esc(val):esc(rot||'Escolha o IDF e o PI')}</output></div>`;
+}
+const chavePI=id=>{const m=parseId(id);return m&&m.i!=='?'&&m.n!=='?'?`${m.i}_${m.t}_PI_${pad2(+m.n)}`:null};
+function idsDoSiteAgora(){const r=S.edit,l=conjuntos(r.obraId,null,r).map(c=>c.id);return l}
+function proximoPI(full,excetoPath){const f=parseId(full+'_PI_?')||{},eq=m=>m&&m.i===f.i&&m.t===f.t&&m.n!=='?';let mx=0;for(const id of idsDoSiteAgora()){const m=parseId(id);if(eq(m))mx=Math.max(mx,+m.n)}
+  for(const w of document.querySelectorAll('.idp'))if(w.dataset.p!==excetoPath){const m=parseId(getP(S.edit,w.dataset.p));if(eq(m))mx=Math.max(mx,+m.n)}
+  return mx+1}
+function compor(w){
+  const g=k=>w.querySelector(`[data-part="${k}"]`).value.trim(),iv=g('i'),nv=g('n').replace(/\D/g,'');
+  if(!iv&&!nv)return '';
+  return `${iv||'S?_?_?'}_PI_${nv?pad2(+nv):'?'}`;
+}
+function cabosLivres(k){
+  const r=S.edit,cj=conjuntos(r.obraId,r.data,r),outros=new Set(r.ctos.itens.filter((_,j)=>j!==k).map(c=>U(c.id)).filter(Boolean));
+  return cj.filter(c=>c.cabo&&!(c.cto&&!c.cto.hj)&&!outros.has(c.id)).map(c=>c.id);
+}
+function selCabo(v,k){
+  const l=cabosLivres(k),cur=U(v);let op=`<option value="">${l.length?'Escolha o cabo lançado…':'Nenhum cabo lançado sem CTO'}</option>`;
+  op+=l.map(id=>`<option value="${esc(id)}" ${id===cur?'selected':''}>${esc(id)}</option>`).join('');
+  if(cur&&!l.includes(cur))op+=`<option value="${esc(cur)}" selected>${esc(cur)} (cabo não lançado)</option>`;
+  return `<select class="cabosel" data-p="ctos.itens.${k}.id" aria-label="Cabo da CTO ${k+1}">${op}</select>`;
+}
+function atualizarCtos(){const c=document.getElementById(lid('ctos'));if(c){c.innerHTML=corpo('ctos');marcarErros()}}
+function selPorta(d,k){
+  const us=portasUsadas(S.edit,k),cur=String(d.pp||'');let op='<option value="">Principal…</option>';
+  for(let n=1;n<=27;n+=2){const a=us[pk(d,n)]||us[pk(d,n+1)],sel=cur===String(n);op+=`<option value="${n}" ${sel?'selected':''} ${a&&!sel?'disabled':''}>${n} / ${n+1}${a?' – '+esc(a):''}</option>`}
+  if(cur&&!(+cur>=1&&+cur<=27&&+cur%2===1))op+=`<option value="${esc(cur)}" selected>${esc(cur)} (inválida)</option>`;
+  return `<select data-p="dgo.itens.${k}.pp" aria-label="Porta principal">${op}</select>`;
+}
+function idfHTML(x,k){
+  const seg=(c,v)=>`<div class="seg">${[['sim','Sim'],['nao','Não']].map(([a,b])=>`<button type="button" class="${a}" data-seg="idfs.${k}.${c}" data-v="${a}" aria-pressed="${v===a}">${b}</button>`).join('')}</div>`;
+  const ok=x.ener==='sim'&&x.esp==='sim',pend=x.ener==='nao'||x.esp==='nao';
+  return `<div class="idf ${ok?'ok':pend?'pd':''}" id="idf-${k}" data-k="idfs.${k}"><div class="ih"><b>${esc(x.id)}</b><span class="tag ${ok?'fin':pend?'ras':''}">${ok?'OK':pend?'Pendente':'A checar'} · ${x.tipo==='HF'?'HF':'3.5'}</span></div>
+    <div class="g2"><div><span class="lb">Energizado?</span>${seg('ener',x.ener)}</div><div><span class="lb">Espelhamento c/ HBTS?</span>${seg('esp',x.esp)}</div></div>
+    ${pend?`<div><label>Pendência / motivo *</label><input data-p="idfs.${k}.pend" value="${esc(x.pend||'')}" placeholder="Ex.: aguardando disjuntor no QDC do 5º pav."></div>`:''}</div>`;
+}
+function totais(){
+  const r=S.edit,o=obraDe(r.obraId)||{},ac=acum(r.obraId,r.data,r),pa=inteiro(o.antenas),set=(id,h)=>{const el=$('#'+id);if(el)el.innerHTML=h};
+  {const n=r.idfs.length,en=r.idfs.filter(i=>i.ener==='sim').length,es=r.idfs.filter(i=>i.esp==='sim').length;set('idfTot',n?`${en}/${n} energ. · ${es}/${n} espelh.`:'')}
+  {const l=$('#cumpList');if(l)r.cumprimento.forEach((c,k)=>{if(c.manual||!QUANT.has(c.tipo))return;const el=document.getElementById('cump-'+k);if(el){const f=document.activeElement&&el.contains(document.activeElement);if(!f)el.outerHTML=cumpHTML(c,k)}});
+   const ad=aderencia(r);set('aderTot',ad==null?'':`aderência ${Math.round(ad*100)}%`)}
+  set('totEq',`<b>${tecnicosDo(r).length}</b> técnico(s) em ${r.frentes.length} frente(s)`);
+  set('totAnt',`No site: <b>${ac.ant}${pa?' de '+pa:''}</b> antenas instaladas`);
+  set('totCabo',`Hoje: <b>${fnum(metros(r))} m</b> · No site: <b>${nCabos(r.obraId,r.data,r)}${pa?' de '+pa:''}</b> cabos (${fnum(ac.m)} m)`);
+  set('totCto',`No site: <b>${ac.ctos}${pa?' de '+pa:''}</b> CTOs`);
+  set('totDgo',`Hoje: <b>${2*r.dgo.itens.length}</b> portas · No site: <b>${ac.fus}${pa?' de '+pa:''}</b> antenas fusionadas`);
+  const cjs=conjuntos(r.obraId,r.data,r),dl1=$('#dlConj');if(dl1)dl1.innerHTML=cjs.map(x=>`<option value="${esc(x.id)}">`).join('');
+  const hj=cjs.filter(c=>c.hj),pend=cjs.filter(c=>!c.hj&&!c.ok);
+  set('conjHoje',hj.length?hj.map(conjHTML).join(''):'<p class="note" style="margin:0">Os IDs lançados hoje em antenas, cabos, CTOs e DGO aparecem aqui.</p>');
+  set('conjPend',pend.length?`<details><summary>${pend.length} outro(s) conjunto(s) incompleto(s) no site</summary>${pend.map(conjHTML).join('')}</details>`:'');
+  set('conjTot',`${cjs.filter(c=>c.ok).length}${pa?' de '+pa:''} completos`);
+}
+function renderForm(){
+  const r=S.edit,o=obraDe(r.obraId)||{},novo=!S.rdos.some(x=>x.id===r.id);
+  $('#topRow').innerHTML=`<button class="x" style="color:#fff" data-act="voltar" aria-label="Voltar">←</button><div style="flex:1"><h1>RDO nº ${pad(r.numero)}</h1><small>${esc(nomeSite(o))} · ${esc(fmtData(r.data))}</small></div>${novo||!(ehGestor()||(r.autor===me&&r.status!=='finalizado'))?'':'<button class="btn ghost sm" data-act="excluir">Excluir</button>'}`;
+  const I=(p,v,a='')=>`<input data-p="${p}" value="${esc(v)}" ${a}>`;
+  const sel=(p,opts,v)=>`<select data-p="${p}">${opts.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  const del=(l,i)=>`<button class="x" data-del="${l}" data-i="${i}" aria-label="Remover">×</button>`;
+  const Q=(key,label,ph)=>`<div class="qty"><label for="q_${lid(key)}" style="margin:0 0 12px">${label}</label><input id="q_${lid(key)}" data-p="${key}.qtd" data-q="${key}" value="${esc(getP(r,key).qtd)}" inputmode="numeric" placeholder="${ph||'0'}"></div><div class="lst" id="${lid(key)}">${corpo(key)}</div>`;
+  $('#app').innerHTML=`<p class="note" style="margin:0 0 10px">Campos com * são obrigatórios para finalizar. O rascunho pode ser salvo incompleto.</p>
+  <section class="card" id="sec1"><h2><span class="n">1</span>Identificação</h2>
+    <label for="fObra">Site *</label><select id="fObra" data-p="obraId">${obrasVis().map(x=>`<option value="${esc(x.id)}" ${x.id===r.obraId?'selected':''}>${esc(nomeSite(x))}${x.oportunidade?' · '+esc(x.oportunidade):''}</option>`).join('')}</select>
+    ${o.endereco?`<p class="help">${esc(o.endereco)}</p>`:''}
+    <div class="g2" style="margin-top:10px"><div><label>Data *</label>${I('data',r.data,'type="date"')}</div><div><label>RDO nº *</label>${I('numero',r.numero,'inputmode="numeric"')}</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" data-act="copiar">Copiar frentes e técnicos do último RDO</button><button class="btn sm" data-act="resumo">Copiar resumo (WhatsApp)</button></div>
+  </section>
+  <section class="card" id="sec2"><h2><span class="n">2</span>Frentes de atividade *</h2>
+    <div class="tot" id="totEq" style="margin-bottom:12px"></div>
+    ${r.frentes.map((f,i)=>`<div class="frente"><div class="ih"><b style="font:700 18px 'Barlow Condensed'">Frente ${i+1}</b>${del('frentes',i)}</div>
+      <div><label>Área de atuação *</label>${I(`frentes.${i}.area`,f.area,'list="dlArea" placeholder="Ex.: Shaft – 5º ao 10º pav."')}</div>
+      ${Q(`frentes.${i}`,'Quantidade de técnicos *')}
+      <div><label>Atividades desenvolvidas *</label><textarea data-p="frentes.${i}.atividades" placeholder="Ex.: Instalação de antenas e lançamento de coaxial no 7º pav.">${esc(f.atividades)}</textarea></div></div>`).join('')}
+    <datalist id="dlArea">${AREAS.map(a=>`<option value="${esc(a)}">`).join('')}</datalist><datalist id="dlTec">${nomesTecnicos().map(a=>`<option value="${esc(a)}">`).join('')}</datalist><datalist id="dlConj"></datalist>
+    <button class="btn sm" data-add="frentes">+ Frente de atividade</button>
+  </section>
+  <section class="card" id="sec3"><h2><span class="n">3</span>Antenas instaladas no dia</h2>${Q('antenas','Quantidade de antenas instaladas')}<div class="tot" id="totAnt" style="margin-top:10px"></div></section>
+  <section class="card" id="sec4"><h2><span class="n">4</span>Cabos lançados no dia</h2>${Q('cabos','Quantidade de lances de cabo')}<div class="tot" id="totCabo" style="margin-top:10px"></div></section>
+  <section class="card" id="sec5"><h2><span class="n">5</span>CTOs fusionadas no dia</h2>${Q('ctos','Quantidade de CTOs fusionadas')}<div class="tot" id="totCto" style="margin-top:8px"></div></section>
+  <section class="card" id="sec6"><h2><span class="n">6</span>Portas do DGO fusionadas no dia</h2>${Q('dgo','Quantidade de antenas fusionadas no DGO')}<div class="tot" id="totDgo" style="margin-top:8px"></div></section>
+  <section class="card" id="secConj"><h2>Conjuntos de hoje<span class="r" id="conjTot"></span></h2>
+    <div id="conjHoje"></div><div id="conjPend"></div>
+  </section>
+  <section class="card" id="secIdf"><h2><span class="n">7</span>IDFs: energização e espelhamento *<span class="r" id="idfTot"></span></h2>
+    ${r.idfs.length?r.idfs.map((x,k)=>idfHTML(x,k)).join(''):`<p class="note" style="margin:0">Nenhum IDF numerado neste site. Numere os IDFs em <b>Editar site</b>.</p>`}
+  </section>
+  <section class="card" id="secCump"><h2><span class="n">8</span>Programado × realizado<span class="r" id="aderTot"></span></h2>
+    ${r.cumprimento.length?`<p class="help" style="margin:-6px 0 10px">Programação do RDO nº ${pad(r.cumpDe)}. O que não foi realizado precisa de uma ocorrência que explique.</p><div id="cumpList">${r.cumprimento.map(cumpHTML).join('')}</div>`:`<p class="note" style="margin:0">${r.cumpDe?`O RDO nº ${pad(r.cumpDe)} não tinha programação para hoje.`:'Sem RDO anterior com programação para hoje.'}</p>`}
+  </section>
+  <section class="card" id="sec7"><h2><span class="n">9</span>Ocorrências</h2>
+    ${r.ocorrencias.map((x,i)=>`<div class="frente"><div class="ih">${sel(`ocorrencias.${i}.tipo`,OCOR,x.tipo)}${del('ocorrencias',i)}</div><textarea data-p="ocorrencias.${i}.desc" placeholder="O que aconteceu e impacto no serviço *">${esc(x.desc)}</textarea></div>`).join('')||'<p class="note" style="margin:0 0 10px">Sem ocorrências.</p>'}
+    <button class="btn sm" data-add="ocorrencias">+ Ocorrência</button>
+  </section>
+  <section class="card" id="sec8"><h2><span class="n">10</span>Fotos *<span class="r">${r.fotos.length}</span></h2>
+    <div class="photos">${r.fotos.map((f,i)=>`<div class="ph"><img data-foto="${esc(f.id)}" alt="">${f.enviando?'<span class="upl">Enviando…</span>':''}<button class="x" data-del="fotos" data-i="${i}" aria-label="Remover foto">×</button><input data-p="fotos.${i}.legenda" value="${esc(f.legenda)}" placeholder="Legenda *"></div>`).join('')}
+    <label class="addph cam"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Tirar foto<input type="file" accept="image/*" capture="environment" class="fotoIn"></label>
+    <label class="addph">+ Escolher da galeria<input type="file" accept="image/*" multiple class="fotoIn"></label></div>
+    <p class="note">As fotos e legendas entram no PDF, na seção “Registro fotográfico”.</p>
+  </section>
+  <section class="card" id="secProg"><h2><span class="n">11</span>Atividades programadas para o dia seguinte *</h2>
+    ${r.programacao.map((x,i)=>`<div class="frente"><div class="ih"><select data-p="programacao.${i}.tipo" data-rerender="1">${PROG.map(([k,l])=>`<option value="${k}" ${x.tipo===k?'selected':''}>${esc(l)}</option>`).join('')}</select>${del('programacao',i)}</div>
+      <div class="${QUANT.has(x.tipo)?'qty':''}">${I(`programacao.${i}.desc`,x.desc,`placeholder="${QUANT.has(x.tipo)?'Onde / detalhes (ex.: IDF_02, 5º pav.)':'Descreva a atividade *'}"`)}${QUANT.has(x.tipo)?I(`programacao.${i}.qtd`,x.qtd,`inputmode="numeric" placeholder="Qtd (${esc(progDe(x.tipo)[2])}) *"`):''}</div></div>`).join('')||'<p class="note" style="margin:0 0 10px">Nenhuma atividade programada ainda.</p>'}
+    <button class="btn sm" data-add="programacao">+ Atividade programada</button>
+  </section>
+  <section class="card" id="sec9"><h2><span class="n">12</span>Observações e assinatura</h2>
+    <label>Observações gerais</label><textarea data-p="obs" placeholder="Pendências, programação para amanhã…">${esc(r.obs)}</textarea>
+    <label style="margin-top:12px">Responsável técnico *</label>${I('responsavel',r.responsavel||'','placeholder="Nome"')}
+    <div style="display:flex;align-items:center;margin:12px 0 4px"><span class="lb" style="flex:1;margin:0">Assinatura *</span><button class="btn sm" data-act="limparAss">Limpar</button></div>
+    <div class="sigbox"><canvas id="sig"></canvas><span>Assine com o dedo</span></div>
+  </section>`;
+  $('#bar').hidden=false;
+  $('#bar').innerHTML=`<div class="row"><button class="btn" data-act="salvar">Salvar rascunho</button><button class="btn pri" data-act="pdf">Finalizar e enviar</button></div>`;
+  for(const img of document.querySelectorAll('img[data-foto]')){const f=r.fotos.find(x=>x.id===img.dataset.foto);if(f)fotoSrc(f).then(s=>{if(s)img.src=s})}
+  marcarErros();totais();initSig();
+}
+function marcarErros(){if(!S.errs)return;for(const k of S.errs){const el=document.querySelector(`[data-p="${k}"]`)||document.querySelector(`[data-seg="${k}"]`)?.parentElement;if(el)(el.type==='checkbox'?el.closest('.chk'):el).classList.add('err')}}
+
+/* ---------- assinatura ---------- */
+function initSig(){
+  const c=$('#sig');if(!c)return;const box=c.parentElement,dpr=devicePixelRatio||1;
+  c.width=box.clientWidth*dpr;c.height=box.clientHeight*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);
+  x.lineWidth=2.2;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#14181c';
+  if(S.edit.assinatura){const im=new Image();im.onload=()=>x.drawImage(im,0,0,box.clientWidth,box.clientHeight);im.src=S.edit.assinatura;box.querySelector('span').hidden=true}
+  let on=false;const pt=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+  c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);const[a,b]=pt(e);x.beginPath();x.moveTo(a,b);box.querySelector('span').hidden=true};
+  c.onpointermove=e=>{if(!on)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke()};
+  c.onpointerup=c.onpointercancel=()=>{if(!on)return;on=false;const t=document.createElement('canvas');t.width=box.clientWidth*1.5;t.height=box.clientHeight*1.5;const tx=t.getContext('2d');tx.fillStyle='#fff';tx.fillRect(0,0,t.width,t.height);tx.drawImage(c,0,0,t.width,t.height);S.edit.assinatura=t.toDataURL('image/jpeg',.8);S.dirty=true};
+}
+
+/* ---------- fotos ---------- */
+function comprimir(file,max,q){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>ok({blob:b}),'image/jpeg',q)};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u})}
+async function addFotos(files){
+  const r=S.edit;
+  for(const file of files){
+    const id=uid();let g;
+    try{g=await comprimir(file,1600,.8)}catch(e){toast('Não consegui ler uma das imagens');continue}
+    try{await guardarFoto(id,g.blob)}catch(e){console.error(e);toast('Sem espaço para guardar a foto neste celular');continue}
+    r.fotos.push({id,legenda:''});S.dirty=true;const y=scrollY;renderForm();scrollTo(0,y);
+  }
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(S.view==='obra'&&t.dataset.exec){const o=S.obraEdit,id=t.dataset.exec,l=new Set(o.executores||[]);t.checked?l.add(id):l.delete(id);o.executores=[...l];S.dirty=true;return}
+  if(S.view==='obra'&&t.dataset.oi!=null){const x=S.obraEdit.idfs[+t.dataset.oi];x.setor=t.value;S.dirty=true;const out=t.parentElement.querySelector('output');if(out)out.textContent=x.setor?fullIdf(x):'—';checksObra();return}
+  if(S.view==='obra'&&t.dataset.o&&/^(ant|eus|psus|dgos)(HF|35)$/.test(t.dataset.o)){
+    const o=S.obraEdit,[,f,tc]=t.dataset.o.match(/^(ant|eus|psus|dgos)(HF|35)$/);o.kitManual=o.kitManual||{};o[t.dataset.o]=t.value;S.dirty=true;
+    const kits=Math.ceil(inteiro(o['ant'+tc])/14);
+    if(f==='ant'){for(const k of['eus','psus','dgos']){const key=k+tc;if(!o.kitManual[key]){o[key]=kits?String(kits):'';const el=$('#o_'+key);if(el){el.value=o[key];el.classList.toggle('auto',!!kits)}}}}
+    else{o.kitManual[t.dataset.o]=!!t.value.trim()&&inteiro(t.value)!==kits;t.classList.toggle('auto',!o.kitManual[t.dataset.o]&&!!t.value.trim())}
+    checksObra();return}
+  if(S.view==='obra'&&t.dataset.o){S.obraEdit[t.dataset.o]=t.dataset.o==='siteId'?t.value.toUpperCase():t.value;S.dirty=true;
+    if(t.dataset.o==='oportunidade'){$('#opHelp').textContent=OPORT[t.value]||'';if(t.value==='AMD 5G'&&!S.obraEdit.sistemas){S.obraEdit.sistemas='5G 3.5';$('#o_sistemas').value='5G 3.5'}}
+    if(t.dataset.o==='sistemas'){const o=S.obraEdit;for(const[tc]of TEC)if(!tecOn(o,tc))for(const f of['setores','idf','eus','psus','dgos','ant'])o[f+tc]='';const y=scrollY;renderObra();scrollTo(0,y);return}
+    if(/^(idf|setores)(HF|35)$/.test(t.dataset.o))idfListHTML();
+    checksObra();return}
+  if(S.view==='form'&&t.dataset.part){const w=t.closest('.idp'),path=w.dataset.p,q=k=>w.querySelector(`[data-part="${k}"]`);
+    // PI é contado por IDF: nova antena recebe o próximo PI livre do IDF
+    if(t.dataset.part==='i'&&path.startsWith('antenas.')&&t.value&&!q('n').value.trim())q('n').value=pad2(proximoPI(t.value,path));
+    const v=compor(w);setP(S.edit,path,v);S.dirty=true;w.classList.remove('err');if(S.errs)S.errs.delete(path);
+    const out=w.querySelector('output');out.textContent=v||'Monte o ID';out.classList.toggle('inc',!!v&&!idOk(v));
+    if(path.startsWith('cabos.'))atualizarCtos();
+    if(t.dataset.part==='i'&&path.startsWith('dgo.')){const c=document.getElementById(lid('dgo'));if(c){const y=scrollY;c.innerHTML=corpo('dgo');marcarErros();scrollTo(0,y)}}
+    totais();return}
+  const p=t.dataset.p;if(!p||S.view!=='form')return;
+  let v=t.type==='checkbox'?t.checked:t.value;if(p==='numero')v=num(v);
+  setP(S.edit,p,v);S.dirty=true;
+  (t.type==='checkbox'?t.closest('.chk'):t).classList.remove('err');if(S.errs)S.errs.delete(p);
+  {const mm=p.match(/^dgo\.itens\.(\d+)\.(pp|dgo)$/);if(mm){const it=S.edit.dgo.itens[+mm[1]];if(mm[2]==='pp')it.pb=num(it.pp)?String(+it.pp+1):'';
+    if(mm[2]==='dgo'&&it.pp){const us=portasUsadas(S.edit,+mm[1]);if(us[pk(it,it.pp)]||us[pk(it,it.pb)]){it.pp='';it.pb='';toast('Essa porta já está em uso nesse DGO. Escolha outra.')}}
+    if(S.errs){S.errs.delete(`dgo.itens.${mm[1]}.pp`);S.errs.delete(`dgo.itens.${mm[1]}.pb`)}
+    const c=document.getElementById(lid('dgo'));if(c){c.innerHTML=corpo('dgo');marcarErros()}}}
+  if(t.dataset.q){const k=t.dataset.q,c=document.getElementById(lid(k));ajustar(k);if(c){c.innerHTML=corpo(k);marcarErros()}if(k==='cabos')atualizarCtos()}
+  if(/^ctos\.itens\.\d+\.id$/.test(p))atualizarCtos();
+  totais();
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(S.view==='equipe'&&t.dataset.ap){const id=t.dataset.ap;db.collection('equipe').doc(id).set({apelido:t.value.trim()}).then(()=>toast('Apelido salvo')).catch(erroSalvar);return}
+  if(S.view==='equipe'&&t.dataset.papel){const id=t.dataset.papel,l=new Set(S.gestores);t.value==='gestor'?l.add(id):l.delete(id);db.doc('config/papeis').set({gestores:[...l],dono:S.dono||null}).then(()=>toast('Papel atualizado')).catch(erroSalvar);return}
+  if(t.classList.contains('fotoIn')){addFotos([...t.files]);t.value='';return}
+  if(S.view==='form'&&/^ocorrencias\.\d+\.(tipo|desc)$/.test(t.dataset.p||'')&&$('#cumpList')){$('#cumpList').innerHTML=S.edit.cumprimento.map(cumpHTML).join('');marcarErros()}
+  if(S.view==='form'&&t.dataset.rerender){const y=scrollY;renderForm();scrollTo(0,y);return}
+  if(S.view==='form'&&(t.dataset.p==='obraId'||t.dataset.p==='data')){mergeIdfs(S.edit);if(!S.rdos.some(x=>x.id===S.edit.id))mergeProg(S.edit,true);if(t.dataset.p==='obraId'&&!S.rdos.some(x=>x.id===S.edit.id)){S.edit.numero=Math.max(0,...S.rdos.filter(r=>r.obraId===S.edit.obraId).map(r=>num(r.numero)))+1}const y=scrollY;renderForm();scrollTo(0,y)}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('obra'))e.target.click()});
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button,[data-filtro]');if(!t)return;
+  const d=t.dataset,a=d.act;
+  if(a==='backup')return telaBackup();
+  if(a==='retomar'&&S.rascunho){S.errs=null;S.edit=norm(S.rascunho.edit);S.view='form';S.dirty=true;render();scrollTo(0,0);return}
+  if(a==='descartar'){if(await perguntar('Descartar o RDO não salvo?','Descartar',true)){limparRascunho();render()}return}
+  if(a==='equipe'&&ehGestor()){S.view='equipe';return render()}
+  if(a==='home'){S.view='home';render();scrollTo(0,0);return}
+  if(a==='novaObra'){if(!ehGestor())return;return abrirObra()}
+  if(d.editobra){e.stopPropagation();if(!ehGestor())return;return abrirObra(obraDe(d.editobra))}
+  if(a==='novoRdo'&&!obrasVis().length)return toast('Nenhum site atribuído a você');
+  if(d.filtro!=null){S.filtro=d.filtro&&S.filtro!==d.filtro?d.filtro:null;return render()}
+  if(a==='novoRdo')return abrir(novoRdo());
+  if(d.abrir){const r=S.rdos.find(x=>x.id===d.abrir);if(r)abrir(r);return}
+  if(S.view==='obra'){
+    if(a==='voltarObra'){if(S.dirty&&!(await perguntar('Sair sem salvar o site?','Sair sem salvar',true)))return;S.view='home';S.dirty=false;render();scrollTo(0,0)}
+    if(a==='salvarObra'){S.errs=true;const c=checksObra();if(c.E.length){toast(`Corrija ${c.E.length} item(ns) da checagem`);$('#checks').scrollIntoView({behavior:'smooth',block:'center'});return}
+      if(c.A.length&&!(await perguntar('Os kits de expansão estão com quantidades diferentes. Salvar mesmo assim?','Salvar mesmo assim')))return;
+      const o=totaisSite(S.obraEdit),novo=!S.obras.some(x=>x.id===o.id);
+      try{await salvar('obras',o);S.dirty=false;S.view='home';if(novo)S.filtro=o.id;S.errs=null;render();scrollTo(0,0);toast('Site salvo')}catch(err){erroSalvar(err)}}
+    if(a==='excluirObra'){const o=S.obraEdit,n=S.rdos.filter(r=>r.obraId===o.id).length;if(await perguntar(n?`Excluir o site? Os ${n} RDOs dele ficarão sem site.`:'Excluir este site?','Excluir',true)){try{await apagar('obras',o.id);if(S.filtro===o.id)S.filtro=null;S.view='home';S.dirty=false;render()}catch(err){erroSalvar(err)}}}
+    return;
+  }
+  if(S.view!=='form')return;
+  const r=S.edit;
+  if(d.seg&&d.seg.startsWith('cumprimento.')){const k=+d.seg.split('.')[1];r.cumprimento[k].status=d.v;r.cumprimento[k].manual=true;S.dirty=true;if(S.errs)S.errs.delete(d.seg);const el=document.getElementById('cump-'+k);if(el){el.outerHTML=cumpHTML(r.cumprimento[k],k);marcarErros()}totais();return}
+  if(a==='novaOcorr'){const k=+d.k,o={id:uid(),tipo:OCOR[0],desc:''};r.ocorrencias.push(o);r.cumprimento[k].ocorr=o.id;S.dirty=true;if(S.errs)S.errs.delete(`cumprimento.${k}.ocorr`);renderForm();const el=document.querySelector(`[data-p="ocorrencias.${r.ocorrencias.length-1}.desc"]`);if(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}return}
+  if(d.seg){setP(r,d.seg,d.v);S.dirty=true;if(S.errs)S.errs.delete(d.seg);const k=+d.seg.split('.')[1],el=document.getElementById('idf-'+k);if(el){el.outerHTML=idfHTML(r.idfs[k],k);marcarErros()}totais();return}
+  if(d.add){r[d.add].push(d.add==='frentes'?{area:'',qtd:'',tecnicos:[],atividades:''}:d.add==='programacao'?{tipo:'antenas',desc:'',qtd:''}:{id:uid(),tipo:OCOR[0],desc:''});S.dirty=true;const y=scrollY;renderForm();scrollTo(0,y);return}
+  if(d.del){r[d.del].splice(+d.i,1);S.dirty=true;S.errs=null;const y=scrollY;renderForm();scrollTo(0,y);return}
+  if(a==='voltar'){if(S.dirty&&!(await perguntar('Sair sem salvar as alterações?','Sair sem salvar',true)))return;limparRascunho();S.view='home';S.edit=null;S.dirty=false;render();scrollTo(0,0)}
+  if(a==='limparAss'){r.assinatura='';S.dirty=true;const y=scrollY;renderForm();scrollTo(0,y)}
+  if(a==='copiar'){const ult=rdosDa(r.obraId).find(x=>x.id!==r.id&&(x.data||'')<=(r.data||''));if(!ult)return toast('Não há RDO anterior deste site');
+    r.frentes=norm(JSON.parse(JSON.stringify(ult))).frentes.map(f=>({area:f.area,qtd:f.qtd,tecnicos:[...f.tecnicos],atividades:''}));if(!r.frentes.length)r.frentes=[{area:'',qtd:'',tecnicos:[],atividades:''}];
+    S.dirty=true;renderForm();toast(`Frentes e técnicos copiados do RDO nº ${pad(ult.numero)}`)}
+  if(a==='resumo'){try{await navigator.clipboard.writeText(resumo(r));toast('Resumo copiado. Cole no WhatsApp.')}catch(err){toast('Não foi possível copiar aqui')}}
+  if(a==='excluir'){if(await perguntar(`Excluir o RDO nº ${pad(r.numero)}?`,'Excluir',true)){try{await apagar('rdos',r.id);S.view='home';S.edit=null;S.dirty=false;render();toast('RDO excluído')}catch(err){erroSalvar(err)}}}
+  if(a==='salvar'||a==='pdf'){
+    if(!r.obraId)return toast('Escolha o site');
+    if(r.fotos.some(f=>f.enviando))return toast('Aguarde as fotos terminarem de enviar');
+    if(a==='pdf'){const v=validar(r);S.errs=new Set([...v.E,...v.A].map(x=>x.k).filter(Boolean));const y=scrollY;renderForm();scrollTo(0,y);
+      if(v.E.length||v.A.length){const ok=await mostrarErros(v);if(!ok)return}
+      S.errs=null;r.status='finalizado'}
+    for(const c of r.cumprimento)c.status=statusDe(r,c);
+    t.disabled=true;
+    try{await salvar('rdos',r);S.dirty=false;limparRascunho();
+      if(a==='pdf'){toast('Gerando PDF…');const pdf=await gerarPDF(r);S.view='home';S.edit=null;S.errs=null;S.filtro=r.obraId;render();scrollTo(0,0);await telaEnviar(r,pdf)}else toast('Rascunho salvo');
+    }catch(err){err&&err.code?erroSalvar(err):(console.error(err),toast('Erro ao gerar o PDF'))}
+    t.disabled=false;
+  }
+});
+function mostrarErros({E,A}){return new Promise(ok=>{
+  const m=document.createElement('div');m.className='modal';const all=[...E,...A];
+  m.innerHTML=`<div class="box"><h2>${E.length?`Falta${E.length>1?'m':''} ${E.length} ${E.length>1?'itens':'item'} para finalizar`:'Confira antes de finalizar'}</h2>
+  <div class="errs">${E.map((x,i)=>`<button class="errl" data-ir="${i}">${esc(x.msg)}<span>Ir</span></button>`).join('')}${A.map((x,i)=>`<button class="errl a" data-ir="${E.length+i}">Atenção: ${esc(x.msg)}<span>Ir</span></button>`).join('')}</div>
+  ${E.length?'<p class="note" style="margin:0">O rascunho pode ser salvo incompleto.</p><button class="btn" data-r="0">Fechar</button>':'<div class="row"><button class="btn" data-r="0">Voltar e corrigir</button><button class="btn pri" data-r="1">Finalizar mesmo assim</button></div>'}</div>`;
+  m.onclick=e=>{const b=e.target.closest('[data-ir],[data-r]');if(e.target!==m&&!b)return;m.remove();
+    if(b&&b.dataset.ir!=null){const x=all[+b.dataset.ir],el=(x.k&&document.querySelector(`[data-p="${x.k}"]`))||document.getElementById(x.sec);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});if(el.matches('input:not([type=checkbox]),textarea,select'))setTimeout(()=>el.focus({preventScroll:true}),350)}}
+    ok(!!b&&b.dataset.r==='1')};
+  $('#layer').append(m)})}
+
+function resumo(r){
+  const o=obraDe(r.obraId)||{},ac=acum(r.obraId,r.data,r),pa=inteiro(o.antenas);
+  const L=[`*RDO nº ${pad(r.numero)} – Site ${nomeSite(o)}*`,`${fmtData(r.data)} (${semana(r.data)})${o.oportunidade?' · '+o.oportunidade:''}`,`Equipe: ${tecnicosDo(r).length} técnico(s) em ${r.frentes.length} frente(s)`];
+  r.frentes.forEach((f,i)=>L.push('',`*Frente ${i+1} – ${f.area||''}* (${f.tecnicos.filter(Boolean).length} téc.)`,`Técnicos: ${f.tecnicos.filter(Boolean).join(', ')}`,f.atividades||''));
+  {const cjs=conjuntos(r.obraId,r.data,r),hj=cjs.filter(c=>c.hj);L.push('',`*Conjuntos*: ${cjs.filter(c=>c.ok).length}${pa?'/'+pa:''} completos no site`,...hj.map(c=>`• ${c.id}: ${c.ok?'completo':'falta '+c.falta.join(', ')}`))}
+  L.push('','*Produção do dia*');
+  const ids=r.antenas.ids.filter(Boolean);L.push(`• Antenas instaladas: ${ids.length}${ids.length?' ('+ids.map(U).join(', ')+')':''} — acum. ${ac.ant}${pa?'/'+pa:''}`);
+  L.push(`• Cabos: ${r.cabos.lances.length} lance(s), ${fnum(metros(r))} m${r.cabos.lances.length?' ('+r.cabos.lances.map(l=>`${U(l.id)} ${fnum(num(l.m))}m`).join(', ')+')':''}`);
+  L.push(`• CTOs fusionadas: ${r.ctos.itens.length}${r.ctos.itens.length?' ('+r.ctos.itens.map(c=>U(c.id)).join(', ')+')':''}`);
+  L.push(`• DGO: ${r.dgo.itens.length} antena(s), ${2*r.dgo.itens.length} portas${r.dgo.itens.length?' ('+r.dgo.itens.map(d=>`${U(d.antena)} ${dgoTxt(d)}`).join(', ')+')':''} — acum. ${ac.fus}${pa?'/'+pa:''}`);
+  if(r.idfs.length){const en=r.idfs.filter(i=>i.ener==='sim').length,es=r.idfs.filter(i=>i.esp==='sim').length;L.push('',`*IDFs*: ${en}/${r.idfs.length} energizados · ${es}/${r.idfs.length} com espelhamento HBTS`,...r.idfs.filter(i=>i.ener!=='sim'||i.esp!=='sim').map(i=>`• ${i.id}: ${i.ener==='sim'?'energizado':'NÃO energizado'}, ${i.esp==='sim'?'espelhado':'SEM espelhamento'}${i.pend?' – '+i.pend:''}`))}
+  if(r.cumprimento.length){const ad=aderencia(r);L.push('',`*Programado × realizado* (aderência ${Math.round(ad*100)}%)`,...r.cumprimento.map(c=>{const st=statusDe(r,c),o=r.ocorrencias.find(x=>x.id===c.ocorr);return `• ${progDe(c.tipo)[1]}${c.qtd?' ('+inteiro(c.qtd)+')':''}: ${ST[st]||'—'}${o&&st!=='real'?' – '+o.tipo:''}`}))}
+  if(r.programacao.length)L.push('','*Programação para amanhã*',...r.programacao.map(x=>`• ${progDe(x.tipo)[1]}${QUANT.has(x.tipo)&&x.qtd?': '+inteiro(x.qtd)+' '+progDe(x.tipo)[2]:''}${x.desc?' – '+x.desc:''}`));
+  if(r.ocorrencias.length)L.push('','*Ocorrências*',...r.ocorrencias.map(x=>`• ${x.tipo}${x.desc?': '+x.desc:''}`));
+  if(r.obs)L.push('','*Obs.:* '+r.obs);
+  return L.join('\n');
+}
+
+/* ---------- PDF ---------- */
+function carregar(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('lib'));document.head.append(s)})}
+let libs;function pdfLibs(){return libs||(libs=carregar('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js').then(()=>carregar('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')).catch(e=>{libs=null;throw e}))}
+async function fotoPDF(f){
+  const b=await fotoBlob(f);if(!b)return '';
+  const u=URL.createObjectURL(b);
+  return new Promise(ok=>{const im=new Image();im.onload=()=>{try{const s=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))}catch(e){ok('')}URL.revokeObjectURL(u)};im.onerror=()=>{URL.revokeObjectURL(u);ok('')};im.src=u});
+}
+const dims=src=>new Promise(ok=>{const im=new Image();im.onload=()=>ok([im.width,im.height]);im.onerror=()=>ok([4,3]);im.src=src});
+async function gerarPDF(r){
+  await pdfLibs();
+  const o=obraDe(r.obraId)||{},ac=acum(r.obraId,r.data,r),pa=inteiro(o.antenas);
+  const d=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=12,INK=[29,35,42],ACC=[255,106,19];
+  d.setFillColor(...INK);d.rect(0,0,W,27,'F');
+  for(let x=-10;x<W;x+=8){d.setFillColor(...ACC);d.triangle(x,27,x+4,27,x+7,30,'F');d.triangle(x,27,x+7,30,x+3,30,'F')}
+  d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(16);d.text('RELATÓRIO DIÁRIO DE OBRA',M,12);
+  d.setFont('helvetica','normal');d.setFontSize(10);d.text(`Site ${nomeSite(o)}${o.oportunidade?' · '+o.oportunidade:''}`,M,20);
+  d.setFont('helvetica','bold');d.setFontSize(18);d.text('RDO Nº '+pad(r.numero),W-M,12,{align:'right'});
+  d.setFont('helvetica','normal');d.setFontSize(10);d.text(`${fmtData(r.data)} · ${semana(r.data)}`,W-M,20,{align:'right'});
+  let y=37,falhas=0;
+  const H=t=>{if(y>262){d.addPage();y=16}d.setFont('helvetica','bold');d.setFontSize(10.5);d.setTextColor(...ACC);d.text(t.toUpperCase(),M,y);y+=2};
+  const T=(head,body,opt={})=>{d.autoTable({startY:y,head:head?[head]:undefined,body,margin:{left:M,right:M,top:16},theme:'grid',
+    styles:{fontSize:8.8,cellPadding:1.9,lineColor:[208,213,218],lineWidth:.2,textColor:INK,overflow:'linebreak'},headStyles:{fillColor:[236,239,242],textColor:INK,fontStyle:'bold'},...opt});y=d.lastAutoTable.finalY+7};
+  const B={fontStyle:'bold'};
+  T(null,[['Site ID',nomeSite(o),'Oportunidade',o.oportunidade||'—'],['Endereço',{content:o.endereco||'—',colSpan:3}],['Sistemas',o.sistemas||'—','Cliente',o.cliente||'—'],
+    ['Racks',{content:String(inteiro(o.racks)),colSpan:3}]],
+    {columnStyles:{0:{...B,cellWidth:32},2:{...B,cellWidth:42}}});
+  {totaisSite(o);const q=(f,t)=>String(inteiro(o[f+t]));
+   T(['Equipamento','HF (legado)','3.5 (5G)','Total'],[['Setores','setores'],['IDFs','idf'],['Expansion Units','eus'],['PSUs','psus'],['DGOs 36p','dgos'],['Antenas','ant']].map(([l,f])=>[l,q(f,'HF'),q(f,'35'),String(inteiro(o[f+'HF'])+inteiro(o[f+'35']))]),
+    {columnStyles:{0:B,1:{halign:'center'},2:{halign:'center'},3:{halign:'center',fontStyle:'bold'}}});
+   const li=idfsDoSite(o);if(li.length){d.setFont('helvetica','normal');d.setFontSize(8.5);d.setTextColor(...INK);const tx=d.splitTextToSize('IDFs: '+li.map(x=>x.full).join(' · '),W-2*M);d.text(tx,M,y-3);y+=tx.length*4}}
+  H(`Equipe envolvida: ${tecnicosDo(r).length} técnico(s)`);
+  T(['Frente / área','Técnicos','Atividades desenvolvidas'],r.frentes.length?r.frentes.map((f,i)=>[`${i+1}. ${f.area||'—'}\n${f.tecnicos.filter(Boolean).length} técnico(s)`,f.tecnicos.filter(Boolean).join('\n')||'—',f.atividades||'—']):[[{content:'Sem frentes registradas',colSpan:3}]],{columnStyles:{0:{cellWidth:40},1:{cellWidth:46}}});
+  H('Produção do dia');
+  T(['Item','No dia','IDs / detalhes'],[
+    ['Antenas instaladas',String(r.antenas.ids.length),r.antenas.ids.filter(Boolean).map(U).join('\n')||'—'],
+    ['Cabos lançados',`${r.cabos.lances.length} lance(s)\n${fnum(metros(r))} m`,r.cabos.lances.map(l=>`${U(l.id)}: ${fnum(num(l.m))} m`).join('\n')||'—'],
+    ['CTOs fusionadas',String(r.ctos.itens.length),r.ctos.itens.map(c=>`${U(c.id)} (principal ${c.pri?'ok':'pendente'} · backup ${c.bak?'ok':'pendente'})`).join('\n')||'—'],
+    ['Portas do DGO fusionadas',`${2*r.dgo.itens.length} portas\n${r.dgo.itens.length} antena(s)`,r.dgo.itens.map(x=>`${U(x.antena)}: ${dgoNome(x.dgo)} · principal ${U(x.pp)} · backup ${U(x.pb)}`).join('\n')||'—']
+  ],{columnStyles:{0:{...B,cellWidth:44},1:{cellWidth:30,halign:'center'}}});
+  {const cjs=conjuntos(r.obraId,r.data,r);if(cjs.length){const sm=v=>v?'Sim':'—';
+    H(`Situação dos conjuntos — ${cjs.filter(c=>c.ok).length}${pa?' de '+pa:''} completos`);
+    T(['ID','Antena','Cabo','CTO','Fusão CTO','DGO','Situação'],cjs.map(c=>[c.id+(c.hj?' *':''),sm(c.ant),c.cabo?fnum(c.cabo.m)+' m':'—',sm(c.cto),c.cto?(c.cto.pri&&c.cto.bak?'Sim':'Pendente'):'—',c.dgo?dgoTxt(c.dgo):'—',c.ok?'Completo':'Falta: '+c.falta.join(', ')]),
+      {styles:{fontSize:8,cellPadding:1.5,lineColor:[208,213,218],lineWidth:.2,textColor:INK},columnStyles:{0:{fontStyle:'bold',cellWidth:24},1:{cellWidth:16,halign:'center'},2:{cellWidth:18,halign:'right'},3:{cellWidth:14,halign:'center'},4:{cellWidth:20,halign:'center'},5:{cellWidth:20,halign:'center'}},
+      didParseCell:x=>{if(x.section==='body'&&x.column.index===6)x.cell.styles.textColor=String(x.cell.raw).startsWith('Completo')?[31,122,77]:[161,92,0]}});
+    y-=5;d.setFont('helvetica','normal');d.setFontSize(7.5);d.setTextColor(93,104,115);d.text('* conjunto com serviço registrado neste RDO',M,y);y+=6}}
+  H('Avanço do site (acumulado até esta data)');
+  const pct=(v,t)=>t?Math.round(v/t*100)+'%':'—';
+  const nc=nCabos(r.obraId,r.data,r),P=pa?String(pa):'—';
+  T(['Item','Previsto','Acumulado','%'],[['Antenas instaladas',P,String(ac.ant),pct(ac.ant,pa)],['Cabos lançados',P,`${nc} (${fnum(ac.m)} m)`,pct(nc,pa)],['CTOs fusionadas',P,String(ac.ctos),pct(ac.ctos,pa)],['Antenas fusionadas no DGO',P,String(ac.fus),pct(ac.fus,pa)],['Portas do DGO',pa?String(2*pa):'—',String(2*ac.fus),pct(ac.fus,pa)],...(r.idfs.length?[['IDFs energizados',String(r.idfs.length),String(r.idfs.filter(i=>i.ener==='sim').length),pct(r.idfs.filter(i=>i.ener==='sim').length,r.idfs.length)],['IDFs com espelhamento HBTS',String(r.idfs.length),String(r.idfs.filter(i=>i.esp==='sim').length),pct(r.idfs.filter(i=>i.esp==='sim').length,r.idfs.length)]]:[])],
+    {columnStyles:{1:{halign:'right',cellWidth:26},2:{halign:'right',cellWidth:44},3:{halign:'right',cellWidth:18,fontStyle:'bold'}}});
+  if(r.idfs.length){const sn=v=>v==='sim'?'Sim':v==='nao'?'Não':'—';H(`IDFs: energização e espelhamento óptico com HBTS`);
+    T(['IDF','Tipo','Energizado','Espelhamento HBTS','Pendência'],r.idfs.map(i=>[i.id,i.tipo,sn(i.ener),sn(i.esp),i.pend||'']),{columnStyles:{0:{fontStyle:'bold',cellWidth:28},1:{cellWidth:14},2:{cellWidth:24,halign:'center'},3:{cellWidth:34,halign:'center'}},
+      didParseCell:c=>{if(c.section==='body'&&(c.column.index===2||c.column.index===3)){c.cell.styles.textColor=c.cell.raw==='Sim'?[31,122,77]:c.cell.raw==='Não'?[180,35,24]:[29,35,42];c.cell.styles.fontStyle='bold'}}})}
+  if(r.cumprimento.length){const ad=aderencia(r);H(`Programado (RDO nº ${pad(r.cumpDe)}) × realizado — aderência ${Math.round(ad*100)}%`);
+    T(['Atividade programada','Prev.','Realiz.','Situação','Ocorrência vinculada'],r.cumprimento.map(c=>{const st=statusDe(r,c),o=r.ocorrencias.findIndex(x=>x.id===c.ocorr);return [progDe(c.tipo)[1]+(c.desc?'\n'+c.desc:''),QUANT.has(c.tipo)?String(inteiro(c.qtd)||'—'):'—',QUANT.has(c.tipo)?String(realizado(r,c.tipo)):'—',ST[st]||'—',st!=='real'&&o>=0?`${o+1}. ${r.ocorrencias[o].tipo}`:'—']}),
+      {columnStyles:{1:{cellWidth:14,halign:'center'},2:{cellWidth:16,halign:'center'},3:{cellWidth:28,fontStyle:'bold'},4:{cellWidth:46}},didParseCell:x=>{if(x.section==='body'&&x.column.index===3)x.cell.styles.textColor=x.cell.raw==='Realizada'?[31,122,77]:x.cell.raw==='Parcial'?[161,92,0]:[180,35,24]}})}
+  H('Ocorrências');T(['Nº','Tipo','Descrição'],r.ocorrencias.length?r.ocorrencias.map((x,i)=>[String(i+1),x.tipo,x.desc||'—']):[[{content:'Sem ocorrências',colSpan:3}]],{columnStyles:{0:{cellWidth:10,halign:'center'},1:{cellWidth:46}}});
+  if(r.programacao.length){H('Atividades programadas para o dia seguinte');T(['Atividade','Qtd','Detalhes'],r.programacao.map(x=>[progDe(x.tipo)[1],QUANT.has(x.tipo)&&x.qtd?`${inteiro(x.qtd)} ${progDe(x.tipo)[2]}`:'—',x.desc||'—']),{columnStyles:{0:{cellWidth:56,fontStyle:'bold'},1:{cellWidth:24,halign:'center'}}})}
+  if(r.obs){H('Observações');T(null,[[r.obs]])}
+  if(r.fotos.length){
+    d.addPage();y=16;H(`Registro fotográfico (${r.fotos.length})`);y+=3;
+    const cw=(W-2*M-6)/2,ih=64;
+    for(let i=0;i<r.fotos.length;i++){
+      const f=r.fotos[i],col=i%2;if(col===0&&i>0)y+=ih+16;if(col===0&&y+ih+14>285){d.addPage();y=16}
+      const x=M+col*(cw+6);d.setFillColor(243,244,245);d.rect(x,y,cw,ih,'F');
+      try{const src=await fotoPDF(f);if(!src)falhas++;else{const[w,h]=await dims(src),s=Math.min(cw/w,ih/h),dw=w*s,dh=h*s;d.addImage(src,'JPEG',x+(cw-dw)/2,y+(ih-dh)/2,dw,dh)}}catch(e){console.error(e);falhas++}
+      d.setFont('helvetica','bold');d.setFontSize(8.5);d.setTextColor(...INK);
+      d.text(d.splitTextToSize(`Foto ${i+1}${f.legenda?' – '+f.legenda:''}`,cw).slice(0,2),x,y+ih+4.5);
+    }
+    y+=ih+18;
+  }
+  if(y>245){d.addPage();y=20}
+  y+=6;const cw=(W-2*M-16)/2;
+  if(r.assinatura){try{d.addImage(r.assinatura,'JPEG',M+4,y,cw-8,(cw-8)/3.2)}catch(e){}}
+  y+=(cw-8)/3.2+2;d.setDrawColor(...INK);d.setLineWidth(.3);d.line(M,y,M+cw,y);d.line(M+cw+16,y,W-M,y);
+  d.setFont('helvetica','bold');d.setFontSize(9);d.setTextColor(...INK);d.text(r.responsavel||'',M,y+5);d.text('Fiscalização / Cliente',M+cw+16,y+5);
+  d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(93,104,115);d.text('Responsável técnico',M,y+9.5);d.text('Nome e data',M+cw+16,y+9.5);
+  const n=d.getNumberOfPages();
+  for(let p=1;p<=n;p++){d.setPage(p);d.setFontSize(7.5);d.setTextColor(120,130,140);d.text(`RDO nº ${pad(r.numero)} · Site ${nomeSite(o)}`,M,291);d.text(`Página ${p} de ${n}`,W-M,291,{align:'right'})}
+  const nome=`RDO-${pad(r.numero)}-${nomeSite(o).normalize('NFD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').slice(0,40)}-${r.data}.pdf`;
+  return {blob:d.output('blob'),nome,falhas};
+}
+
+/* ---------- enviar ---------- */
+/* ZIP simples (sem compressão: JPEG já é comprimido) */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+async function zip(arqs){
+  const enc=new TextEncoder(),partes=[],dir=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)),dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+  for(const a of arqs){const nm=enc.encode(a.nome),tam=a.blob.size;let crc=crc32(new Uint8Array(await a.blob.arrayBuffer()));
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,tam,true);h.setUint32(22,tam,true);h.setUint16(26,nm.length,true);
+    partes.push(h.buffer,nm,a.blob);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,tam,true);c.setUint32(24,tam,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    dir.push(c.buffer,nm);off+=30+nm.length+tam;await new Promise(r=>setTimeout(r))}
+  const tamDir=dir.reduce((s,x)=>s+(x.byteLength??x.length),0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,arqs.length,true);e.setUint16(10,arqs.length,true);e.setUint32(12,tamDir,true);e.setUint32(16,off,true);
+  return new Blob([...partes,...dir,e.buffer],{type:'application/zip'});
+}
+const limpo=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,50);
+async function fotosDoRdo(r){const base=`RDO-${pad(r.numero)}`,l=[];for(let i=0;i<r.fotos.length;i++){const f=r.fotos[i],b=await fotoBlob(f);if(b)l.push({nome:`${base}_Foto-${pad2(i+1)}${f.legenda?'_'+limpo(f.legenda):''}.jpg`,blob:b})}return l}
+function baixar(blob,nome){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+async function compartilhar(arqs){
+  const files=arqs.map(a=>new File([a.blob],a.nome,{type:a.blob.type||'application/octet-stream'}));
+  if(!(navigator.canShare&&navigator.canShare({files})))return false;
+  try{await navigator.share({files});return true}catch(e){if(e&&e.name==='AbortError')return true;console.error(e);return false}
+}
+const LOTE=10;
+async function telaEnviar(r,p){
+  $('#layer').querySelector('.toast')?.remove();
+  const o=obraDe(r.obraId)||{},txt=resumo(r);
+  const grupo=/^https:\/\/chat\.whatsapp\.com\/[\w-]+$/.test(o.grupo||'')?o.grupo:'';
+  const pdf={nome:p.nome,blob:new Blob([p.blob],{type:'application/pdf'})},nf=r.fotos.length,lotes=Math.ceil(nf/LOTE);
+  const zipNome=p.nome.replace(/\.pdf$/,'')+'_fotos.zip';
+  const kb=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1})+' MB';
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box"><h2>RDO nº ${pad(r.numero)} pronto</h2>
+  ${p.falhas?`<p class="banner">${p.falhas} foto(s) não entraram no PDF.</p>`:''}
+  <p class="note" style="margin:0">Envie em etapas: em cada uma, escolha <b>WhatsApp</b> e o grupo da obra.</p>
+  <button class="btn wa" data-e="pdf">1. Enviar o PDF (${kb(pdf.blob.size)})</button>
+  ${nf?Array.from({length:lotes},(_,i)=>`<button class="btn wa" data-e="lote" data-i="${i}">${lotes>1?`2.${i+1}`:'2.'} Enviar fotos ${lotes>1?`${i*LOTE+1} a ${Math.min(nf,(i+1)*LOTE)}`:`(${nf})`}</button>`).join(''):''}
+  <button class="btn" data-e="txt">3. Copiar o resumo para colar no grupo</button>
+  ${nf?`<details><summary>Outras opções</summary><div class="stack">
+    <button class="btn sm" data-e="zip">Enviar fotos em pacote .zip (qualidade original)</button>
+    <div class="g2"><button class="btn sm" data-e="bpdf">Baixar PDF</button><button class="btn sm" data-e="bzip">Baixar fotos (.zip)</button></div></div></details>`:'<button class="btn sm" data-e="bpdf">Baixar PDF</button>'}
+  ${grupo?`<a class="btn sm" href="${esc(grupo)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Abrir o grupo da obra</a>`:''}
+  <button class="btn" data-e="fechar">Fechar</button></div>`;
+  const ok=b=>{if(b&&b.classList.contains('wa')){b.classList.add('feito');b.textContent='✓ '+b.textContent.replace(/^✓ /,'')}};
+  m.onclick=async e=>{
+    const b=e.target.closest('[data-e]'),k=b?.dataset.e;
+    if(e.target===m||k==='fechar'){m.remove();return}
+    if(!k||b.disabled)return;
+    b.disabled=true;
+    try{
+      if(k==='pdf'){if(await compartilhar([pdf]))ok(b);else{baixar(pdf.blob,pdf.nome);toast('PDF baixado. Anexe no WhatsApp pelo clipe → Documento.')}}
+      if(k==='lote'){const i=+b.dataset.i,l=[];for(let j=i*LOTE;j<Math.min(nf,(i+1)*LOTE);j++){const f=r.fotos[j],bl=await fotoBlob(f);if(bl)l.push({nome:`RDO-${pad(r.numero)}_Foto-${pad2(j+1)}${f.legenda?'_'+limpo(f.legenda):''}.jpg`,blob:bl})}
+        if(await compartilhar(l))ok(b);else toast('Este navegador não envia fotos por aqui. Use “Baixar fotos (.zip)”.')}
+      if(k==='txt'){await navigator.clipboard.writeText(txt);toast('Resumo copiado. Cole no grupo.')}
+      if(k==='zip'||k==='bzip'){toast('Montando o pacote…');const z={nome:zipNome,blob:await zip(await fotosDoRdo(r))};
+        if(k==='zip'&&await compartilhar([z]))ok(b);else baixar(z.blob,z.nome)}
+      if(k==='bpdf')baixar(pdf.blob,pdf.nome);
+    }catch(err){console.error(err);toast('Não foi possível concluir. Tente de novo ou use “Baixar”.')}
+    b.disabled=false;
+  };
+  $('#layer').append(m);
+}
+
+/* ---------- rascunho automático (protege contra o app fechar) ---------- */
+let rascTimer=null;
+function agendarRascunho(){clearTimeout(rascTimer);rascTimer=setTimeout(()=>{if(S.view==='form'&&S.edit&&S.dirty)kvSet('rascunho',{edit:JSON.parse(JSON.stringify(S.edit)),ts:Date.now()}).catch(()=>{})},800)}
+const limparRascunho=()=>{S.rascunho=null;kvSet('rascunho',null).catch(()=>{})};
+document.addEventListener('input',()=>{if(S.view==='form')agendarRascunho()},true);
+document.addEventListener('click',()=>{if(S.view==='form')setTimeout(agendarRascunho)},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.view==='form'&&S.edit&&S.dirty)kvSet('rascunho',{edit:JSON.parse(JSON.stringify(S.edit)),ts:Date.now()}).catch(()=>{})});
+
+/* ---------- backup ---------- */
+async function backup(){
+  const fotos={};for(const r of S.rdos)for(const f of r.fotos||[]){const b=await fotoBlob(f);if(b)fotos[f.id]=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}
+  const blob=new Blob([JSON.stringify({app:'diario-de-obra',versao:1,data:new Date().toISOString(),obras:S.obras,rdos:S.rdos,fotos})],{type:'application/json'});
+  const nome=`backup-diario-de-obra-${hoje()}.json`;
+  if(!await compartilhar([{nome,blob}]))baixar(blob,nome);
+  S.ultimoBackup=hoje();kvSet('ultimoBackup',S.ultimoBackup).catch(()=>{});render();
+}
+async function restaurar(file){
+  let d;try{d=JSON.parse(await file.text())}catch(e){return toast('Arquivo de backup inválido')}
+  if(d.app!=='diario-de-obra')return toast('Este arquivo não é um backup do Diário de Obra');
+  if(!await perguntar(`Restaurar ${d.obras.length} site(s) e ${d.rdos.length} RDO(s)? Os dados deste celular serão substituídos.`,'Restaurar',true))return;
+  for(const[id,u]of Object.entries(d.fotos||{})){const b=await(await fetch(u)).blob();await fotoSet(id,b)}
+  S.obras=d.obras||[];S.rdos=d.rdos||[];await persistir('obras');await persistir('rdos');toast('Backup restaurado');render();
+}
+function telaBackup(){
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box"><h2>Backup</h2><p class="note" style="margin:0">Os dados ficam só neste celular. Se o celular for perdido ou o navegador for limpo, eles somem. Guarde o arquivo de backup no Drive, no e-mail ou no WhatsApp.</p>
+  <button class="btn pri" data-b="fazer">Fazer backup agora</button><label class="btn" style="display:flex;align-items:center;justify-content:center">Restaurar de um arquivo<input type="file" accept=".json,application/json" hidden data-b="arq"></label><button class="btn" data-b="fechar">Fechar</button></div>`;
+  m.onclick=e=>{const k=e.target.closest('[data-b]')?.dataset.b;if(e.target===m||k==='fechar')m.remove();if(k==='fazer'){m.remove();toast('Preparando backup…');backup()}};
+  m.onchange=e=>{if(e.target.dataset.b==='arq'&&e.target.files[0]){m.remove();restaurar(e.target.files[0])}};
+  $('#layer').append(m);
+}
+
+/* ---------- inicialização ---------- */
+addEventListener('beforeunload',e=>{if(S.dirty)e.preventDefault()});
+(async()=>{
+  mode='local';
+  try{IDB=await idbAbrir();S.obras=(await kvGet('obras'))||[];S.rdos=(await kvGet('rdos'))||[];S.ultimoBackup=(await kvGet('ultimoBackup'))||null;S.rascunho=(await kvGet('rascunho'))||null}
+  catch(e){console.error(e);$('#app').innerHTML='<div class="card empty"><h2>Este navegador não permite guardar dados</h2><p>Abra o app no Chrome (Android) ou Safari (iPhone), fora da aba anônima.</p></div>';return}
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  render();
+})();
+render();
+}
+</script>
+</body>
+</html>
