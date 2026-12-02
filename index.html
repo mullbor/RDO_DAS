@@ -166,6 +166,8 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accink
 .ckrow.ok{border-left-color:var(--ok)}.ckrow.pd{border-left-color:var(--bad)}.ckrow b{font:700 17px "Barlow Condensed"}
 .seg button.na[aria-pressed=true]{background:var(--mut);border-color:var(--mut);color:#fff}
 .cred{max-width:820px;margin:8px auto 0;padding:14px max(4vw,16px) 6px;border-top:1px solid var(--line);text-align:center;font-size:13px;color:var(--mut)}
+.hm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:48px;min-height:44px;border:1px solid #4a545e;border-radius:10px;background:transparent;color:#fff;font:600 11px Barlow;padding:4px 6px;flex:none}
+.bar .row .btn{padding-left:8px;padding-right:8px}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:90vw;text-align:center}
 @media(max-width:600px){.lr.c4{grid-template-columns:24px repeat(3,minmax(0,1fr))}.lr.c4>:nth-child(2){grid-column:2/-1}.lr.c4>:nth-child(3){grid-column:2}.lr.c4>:nth-child(4){grid-column:3}.lr.c4>:nth-child(5){grid-column:4}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.top h1{font-size:30px}.lr.c3{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr)}.lr.c3>:nth-child(2){grid-column:2/-1}.lr.c3>:nth-child(3){grid-column:2}.lr.c3>:nth-child(4){grid-column:3}}
 @media(prefers-reduced-motion:no-preference){.card{animation:in .25s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
@@ -506,7 +508,7 @@ function render(){
 
 /* ---------- equipe (gestor) ---------- */
 function renderEquipe(){
-  $('#topRow').innerHTML=`<button class="x" style="color:#fff" data-act="home" aria-label="Voltar">←</button><div style="flex:1"><h1>Equipe</h1><small>Gestores e executores</small></div>`;
+  $('#topRow').innerHTML=`<button class="x" style="color:#fff" data-act="home" aria-label="Voltar">←</button><div style="flex:1"><h1>Equipe</h1><small>Gestores e executores</small></div>${HOME('home')}`;
   $('#bar').hidden=true;carregarPerfis();
   const L=[...S.usuarios].sort((a,b)=>((papelDe(b.id)==='gestor'||b.id===S.dono)-(papelDe(a.id)==='gestor'||a.id===S.dono))||nomeDe(a.id).localeCompare(nomeDe(b.id)));
   $('#app').innerHTML=`<div class="banner">Para entrar na equipe, a pessoa abre o link do app uma vez (compartilhe pelo botão Compartilhar do app). Depois ela aparece aqui e você define o papel dela e os sites.</div>
@@ -520,7 +522,7 @@ function renderEquipe(){
 function abrirObra(o){S.obraEdit=o?totaisSite(JSON.parse(JSON.stringify(o))):{id:uid(),siteId:'',endereco:'',oportunidade:'',sistemas:'',setoresHF:'',setores35:'',racks:'',eus:'',psus:'',dgos:'',antenas:'',idfHF:'',idf35:'',cliente:'',responsavel:'',grupo:''};S.view='obra';S.errs=null;render();scrollTo(0,0)}
 function renderObra(){
   const o=S.obraEdit,novo=!S.obras.some(x=>x.id===o.id);
-  $('#topRow').innerHTML=`<button class="x" style="color:#fff" data-act="voltarObra" aria-label="Voltar">←</button><div style="flex:1"><h1>${novo?'Novo site':esc(nomeSite(o))}</h1><small>Escopo do projeto — base para o acompanhamento</small></div>${novo?'':'<button class="btn ghost sm" data-act="excluirObra">Excluir</button>'}`;
+  $('#topRow').innerHTML=`<button class="x" style="color:#fff" data-act="voltarObra" aria-label="Voltar">←</button><div style="flex:1"><h1>${novo?'Novo site':esc(nomeSite(o))}</h1><small>Escopo do projeto — base para o acompanhamento</small></div>${novo?'':'<button class="btn ghost sm" data-act="excluirObra">Excluir</button>'}${HOME('voltarObra')}`;
   const F=(k,l,a='')=>`<div><label for="o_${k}">${l}</label><input id="o_${k}" data-o="${k}" value="${esc(o[k])}" ${a}></div>`;
   const N=(k,l)=>F(k,l,'inputmode="numeric" placeholder="0"');
   $('#app').innerHTML=`
@@ -636,6 +638,7 @@ function corpo(key){
       return `<div class="lr1"><b>${k+1}</b><div class="stack">${idPick(`dgo.itens.${k}.antena`,d.antena)}<div class="prow ${multi?'m':''}">${multi?`<select data-p="dgo.itens.${k}.dgo" aria-label="DGO">${ops.map(v=>`<option value="${esc(v)}" ${String(d.dgo)===v?'selected':''}>${esc(dgoNome(v))}</option>`).join('')}</select>`:''}${selPorta(d,k)}<input class="ro" data-p="dgo.itens.${k}.pb" value="${esc(d.pb?'Bkp '+d.pb:'')}" placeholder="Backup" readonly tabindex="-1" aria-label="Porta backup"></div></div></div>`}).join('')}`:''}
   return '';
 }
+const HOME=act=>`<button class="hm" data-act="${act}" aria-label="Início" title="Início"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg><span>Início</span></button>`;
 const lid=k=>'L-'+k.replace(/\./g,'_');
 function idPick(path,val,rot){
   const o=obraDe(S.edit.obraId)||{},m=parseId(val)||{},idfs=idfsDoSite(o),cur=m.i&&m.i!=='?'?`S${m.s}_${m.i}_${m.t}`:'';
@@ -737,7 +740,7 @@ function totais(){
 }
 function renderForm(){
   const r=S.edit,o=obraDe(r.obraId)||{},novo=!S.rdos.some(x=>x.id===r.id);
-  $('#topRow').innerHTML=`<button class="x" style="color:#fff" data-act="voltar" aria-label="Voltar">←</button><div style="flex:1"><h1>RDO nº ${pad(r.numero)}</h1><small>${esc(nomeSite(o))} · ${esc(fmtData(r.data))}</small></div>${novo||!(ehGestor()||(r.autor===me&&r.status!=='finalizado'))?'':'<button class="btn ghost sm" data-act="excluir">Excluir</button>'}`;
+  $('#topRow').innerHTML=`<button class="x" style="color:#fff" data-act="voltar" aria-label="Voltar">←</button><div style="flex:1"><h1>RDO nº ${pad(r.numero)}</h1><small>${esc(nomeSite(o))} · ${esc(fmtData(r.data))}</small></div>${novo||!(ehGestor()||(r.autor===me&&r.status!=='finalizado'))?'':'<button class="btn ghost sm" data-act="excluir">Excluir</button>'}${HOME('voltar')}`;
   const I=(p,v,a='')=>`<input data-p="${p}" value="${esc(v)}" ${a}>`;
   const sel=(p,opts,v)=>`<select data-p="${p}">${opts.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
   const del=(l,i)=>`<button class="x" data-del="${l}" data-i="${i}" aria-label="Remover">×</button>`;
@@ -797,7 +800,7 @@ function renderForm(){
     <div class="sigbox"><canvas id="sig"></canvas><span>Assine com o dedo</span></div>
   </section>`;
   $('#bar').hidden=false;
-  $('#bar').innerHTML=`<div class="row"><button class="btn" data-act="salvar">Salvar rascunho</button><button class="btn pri" data-act="pdf">Finalizar e enviar</button></div>`;
+  $('#bar').innerHTML=`<div class="row"><button class="btn" data-act="salvar">Salvar</button><button class="btn" data-act="verpdf">Ver PDF</button><button class="btn pri" data-act="pdf">Finalizar e enviar</button></div>`;
   for(const img of document.querySelectorAll('img[data-foto]')){const f=r.fotos.find(x=>x.id===img.dataset.foto);if(f)fotoSrc(f).then(s=>{if(s)img.src=s})}
   marcarErros();totais();initSig();
 }
@@ -945,6 +948,17 @@ document.addEventListener('click',async e=>{
     S.dirty=true;renderForm();toast(`Frentes e técnicos copiados do RDO nº ${pad(ult.numero)}`)}
   if(a==='resumo'){try{await navigator.clipboard.writeText(resumo(r));toast('Resumo copiado. Cole no WhatsApp.')}catch(err){toast('Não foi possível copiar aqui')}}
   if(a==='excluir'){if(await perguntar(`Excluir o RDO nº ${pad(r.numero)}?`,'Excluir',true)){try{await apagar('rdos',r.id);S.view='home';S.edit=null;S.dirty=false;render();toast('RDO excluído')}catch(err){erroSalvar(err)}}}
+  if(a==='verpdf'){
+    if(!r.obraId)return toast('Escolha o site');
+    const w=window.open('','_blank');if(w)try{w.document.write('<p style="font:16px sans-serif;padding:24px">Gerando o PDF…</p>')}catch(e){}
+    t.disabled=true;
+    try{for(const c of r.cumprimento)c.status=statusDe(r,c);await salvar('rdos',r);S.dirty=false;limparRascunho();
+      toast('Salvo. Gerando PDF…');const pdf=await gerarPDF(r),url=URL.createObjectURL(new Blob([pdf.blob],{type:'application/pdf'}));
+      if(w&&!w.closed){w.location.href=url}else{baixar(pdf.blob,pdf.nome);toast('PDF baixado. Abra pela notificação de download.')}
+      setTimeout(()=>URL.revokeObjectURL(url),300000);
+      if(pdf.falhas)toast(`${pdf.falhas} foto(s) não entraram no PDF`);
+    }catch(err){console.error(err);if(w&&!w.closed)w.close();toast(err&&String(err.message).includes('lib')?'Sem internet para gerar o PDF':'Não foi possível gerar o PDF')}
+    t.disabled=false;return}
   if(a==='salvar'||a==='pdf'){
     if(!r.obraId)return toast('Escolha o site');
     if(r.fotos.some(f=>f.enviando))return toast('Aguarde as fotos terminarem de enviar');
@@ -1003,7 +1017,7 @@ async function gerarPDF(r){
   const d=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=12,INK=[29,35,42],ACC=[255,106,19];
   d.setFillColor(...INK);d.rect(0,0,W,27,'F');
   for(let x=-10;x<W;x+=8){d.setFillColor(...ACC);d.triangle(x,27,x+4,27,x+7,30,'F');d.triangle(x,27,x+7,30,x+3,30,'F')}
-  d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(14);d.text('RELATÓRIO DIÁRIO DE OBRA - IMPLANTAÇÃO DAS',M,12);
+  d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(14);d.text('RELATÓRIO DIÁRIO DE OBRA - IMPLANTAÇÃO DAS',M,12);if(r.status!=='finalizado'){d.setFontSize(9);d.setTextColor(255,138,69);d.text('RASCUNHO — NÃO FINALIZADO',M,25);d.setTextColor(255)}
   d.setFont('helvetica','normal');d.setFontSize(10);d.text(`Site ${nomeSite(o)}${o.oportunidade?' · '+o.oportunidade:''}`,M,20);
   d.setFont('helvetica','bold');d.setFontSize(18);d.text('RDO Nº '+pad(r.numero),W-M,12,{align:'right'});
   d.setFont('helvetica','normal');d.setFontSize(10);d.text(`${fmtData(r.data)} · ${semana(r.data)}`,W-M,20,{align:'right'});
