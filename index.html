@@ -74,7 +74,14 @@ label,.lb{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:0
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .ph{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--fld);position:relative}
 .ph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#0002}
-.ph input{border:0;border-top:1px solid var(--line);border-radius:0;font-size:14px}
+.ph .leg{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;line-height:1.35;padding:8px 10px;min-height:44px;overflow-wrap:anywhere}
+.ph .leg.vazia{color:var(--bad);font-weight:600}
+.prev{width:100%;max-height:34vh;object-fit:contain;border-radius:10px;background:#0003}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:30vh;overflow:auto}
+.chip{border:1px solid var(--line);background:var(--fld);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;font:600 13px ui-monospace,Menlo,Consolas,monospace}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d1306}
+.filtro{margin-top:6px}
+.legprev{font-size:14px;font-weight:600;background:var(--fld);border:1px dashed var(--line);border-radius:8px;padding:10px;overflow-wrap:anywhere}.legprev.vazia{color:var(--mut);font-weight:400}
 .ph .x{position:absolute;top:4px;right:4px;background:#000a;color:#fff;border-radius:50%;width:36px;height:36px;font-size:18px}
 .ph .upl{position:absolute;inset:0 0 auto;aspect-ratio:4/3;display:grid;place-items:center;background:#000a;color:#fff;font-size:14px}
 .addph{display:grid;place-items:center;border:2px dashed var(--line);border-radius:10px;aspect-ratio:4/3;color:var(--mut);font-weight:600;cursor:pointer;text-align:center;padding:8px}
@@ -693,7 +700,7 @@ function renderForm(){
     <button class="btn sm" data-add="ocorrencias">+ Ocorrência</button>
   </section>
   <section class="card" id="sec8"><h2><span class="n">10</span>Fotos *<span class="r">${r.fotos.length}</span></h2>
-    <div class="photos">${r.fotos.map((f,i)=>`<div class="ph"><img data-foto="${esc(f.id)}" alt="">${f.enviando?'<span class="upl">Enviando…</span>':''}<button class="x" data-del="fotos" data-i="${i}" aria-label="Remover foto">×</button><input data-p="fotos.${i}.legenda" value="${esc(f.legenda)}" placeholder="Legenda *"></div>`).join('')}
+    <div class="photos">${r.fotos.map((f,i)=>`<div class="ph"><img data-foto="${esc(f.id)}" alt="">${f.enviando?'<span class="upl">Enviando…</span>':''}<button class="x" data-del="fotos" data-i="${i}" aria-label="Remover foto">×</button><button type="button" class="leg ${f.legenda?'':'vazia'}" data-p="fotos.${i}.legenda" data-legfoto="${i}">${f.legenda?esc(f.legenda):'+ Adicionar legenda *'}</button></div>`).join('')}
     <label class="addph cam"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Tirar foto<input type="file" accept="image/*" capture="environment" class="fotoIn"></label>
     <label class="addph">+ Escolher da galeria<input type="file" accept="image/*" multiple class="fotoIn"></label></div>
     <p class="note">As fotos e legendas entram no PDF, na seção “Registro fotográfico”.</p>
@@ -738,9 +745,35 @@ async function addFotos(files){
     const id=uid();let g;
     try{g=await comprimir(file,1600,.8)}catch(e){toast('Não consegui ler uma das imagens');continue}
     try{await guardarFoto(id,g.blob)}catch(e){console.error(e);toast('Sem espaço para guardar a foto neste celular');continue}
-    r.fotos.push({id,legenda:''});S.dirty=true;const y=scrollY;renderForm();scrollTo(0,y);
+    const f={id,legenda:'',ids:[],texto:''};
+    const ok=await pedirLegenda(f,true);
+    if(!ok){fotoDel(id).catch(()=>{});continue}
+    if(S.edit!==r)return;
+    r.fotos.push(f);S.dirty=true;const y=scrollY;renderForm();scrollTo(0,y);agendarRascunho();
   }
 }
+/* legenda obrigatória, com IDs das antenas já instaladas */
+const montarLegenda=f=>[(f.ids||[]).join(' · '),(f.texto||'').trim()].filter(Boolean).join(' – ');
+function antenasParaLegenda(){const r=S.edit;return conjuntos(r.obraId,r.data,r).filter(c=>c.ant).map(c=>c.id)}
+function pedirLegenda(f,nova){return new Promise(async fim=>{
+  const ids=antenasParaLegenda(),sel=new Set(f.ids||[]),src=await fotoSrc(f);
+  if(!f.ids&&f.legenda){f.texto=f.legenda}
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box"><h2>Legenda da foto</h2><img class="prev" src="${esc(src)}" alt="">
+    ${ids.length?`<div><span class="lb">Incluir antenas instaladas (toque para marcar)</span>${ids.length>8?'<input class="filtro" placeholder="Filtrar IDs (ex.: IDF_02)" autocomplete="off">':''}<div class="chips">${ids.map(id=>`<button type="button" class="chip" data-id="${esc(id)}" aria-pressed="${sel.has(id)}">${esc(id)}</button>`).join('')}</div></div>`:'<p class="note" style="margin:0">Nenhuma antena instalada ainda neste site para incluir na legenda.</p>'}
+    <div><label for="legTxt">Descrição *</label><input id="legTxt" value="${esc(f.texto||'')}" placeholder="Ex.: Antena instalada no hall do 3º pav." autocomplete="off"></div>
+    <div class="legprev" id="legPrev"></div>
+    <div class="row"><button class="btn del" data-l="rem">${nova?'Descartar foto':'Cancelar'}</button><button class="btn pri" data-l="ok">Salvar legenda</button></div></div>`;
+  const txt=m.querySelector('#legTxt'),pv=m.querySelector('#legPrev'),bt=m.querySelector('[data-l="ok"]');
+  const atual=()=>({ids:ids.filter(i=>sel.has(i)).concat([...sel].filter(i=>!ids.includes(i))),texto:txt.value});
+  const upd=()=>{const l=montarLegenda(atual());pv.textContent=l||'A legenda aparece aqui';pv.classList.toggle('vazia',!l);bt.disabled=!txt.value.trim()};
+  m.oninput=e=>{if(e.target.classList.contains('filtro')){const q=e.target.value.trim().toUpperCase();m.querySelectorAll('.chip').forEach(c=>c.hidden=!!q&&!c.dataset.id.includes(q))}else upd()};
+  m.onclick=e=>{const c=e.target.closest('.chip');if(c){const id=c.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);c.setAttribute('aria-pressed',sel.has(id));upd();return}
+    const k=e.target.closest('[data-l]')?.dataset.l;
+    if(k==='ok'){const a=atual();f.ids=a.ids;f.texto=a.texto.trim();f.legenda=montarLegenda(f);if(!f.texto)return;m.remove();fim(true)}
+    if(k==='rem'){m.remove();fim(false)}};
+  upd();$('#layer').append(m);if(!ids.length)setTimeout(()=>txt.focus(),50);
+})}
 
 /* ---------- eventos ---------- */
 document.addEventListener('input',e=>{
@@ -791,6 +824,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.c
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-filtro]');if(!t)return;
   const d=t.dataset,a=d.act;
+  if(d.legfoto!=null&&S.view==='form'){const i=+d.legfoto,f=S.edit.fotos[i];if(f&&await pedirLegenda(f,false)){S.dirty=true;if(S.errs)S.errs.delete(`fotos.${i}.legenda`);const y=scrollY;renderForm();scrollTo(0,y);agendarRascunho()}return}
   if(a==='backup')return telaBackup();
   if(a==='retomar'&&S.rascunho){S.errs=null;S.edit=norm(S.rascunho.edit);S.view='form';S.dirty=true;render();scrollTo(0,0);return}
   if(a==='descartar'){if(await perguntar('Descartar o RDO não salvo?','Descartar',true)){limparRascunho();render()}return}
