@@ -12,8 +12,9 @@
 <meta name="theme-color" content="#1d232a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="vendor/fonts/fonts.css" rel="stylesheet">
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
 <style>
 /* VOICE: ferramenta de campo, direta, sem enfeite
    IDEA: o caderno de RDO de obra, com faixa de sinalização
@@ -230,7 +231,8 @@ let db=null,assets=null,dl=null,mode='carregando';
 let usr=null,me=null,souDono=false,perfis={};
 S.usuarios=[];S.equipe={};S.gestores=[];
 const ehGestor=()=>!db||souDono||(!!me&&S.gestores.includes(me));
-const papelDe=id=>S.gestores.includes(id)?'gestor':'executor';
+S.inativos=[];
+const papelDe=id=>S.inativos.includes(id)?'inativo':S.gestores.includes(id)?'gestor':'executor';
 const obrasVis=()=>ehGestor()?S.obras:S.obras.filter(o=>(o.executores||[]).includes(me));
 const rdosVis=()=>{const ids=new Set(obrasVis().map(o=>o.id));return S.rdos.filter(r=>ids.has(r.obraId))};
 const nomeDe=id=>(S.equipe[id]?.apelido)||(perfis[id]?.name)||'Pessoa sem nome';
@@ -246,15 +248,16 @@ function idbAbrir(){return new Promise((ok,no)=>{const q=indexedDB.open('diario-
 function idb(store,modo,fn){return new Promise((ok,no)=>{const t=IDB.transaction(store,modo),st=t.objectStore(store);let r;const q=fn(st);if(q)q.onsuccess=()=>{r=q.result};t.oncomplete=()=>ok(r);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})}
 const kvGet=k=>idb('kv','readonly',s=>s.get(k)),kvSet=(k,v)=>idb('kv','readwrite',s=>{s.put(v,k)});
 const fotoGet=id=>idb('fotos','readonly',s=>s.get(id)),fotoSet=(id,b)=>idb('fotos','readwrite',s=>{s.put(b,id)}),fotoDel=id=>idb('fotos','readwrite',s=>{s.delete(id)});
-async function persistir(col){try{await kvSet(col,JSON.parse(JSON.stringify(S[col])))}catch(e){console.error(e);toast('Não foi possível salvar neste aparelho (sem espaço?)');throw e}}
+async function persistir(col){try{await kvSet(db?K(col):col,JSON.parse(JSON.stringify(S[col])))}catch(e){console.error(e);toast('Não foi possível salvar neste aparelho (sem espaço?)');throw e}}
 async function salvar(col,obj){
   const o=JSON.parse(JSON.stringify(obj)),arr=S[col],i=arr.findIndex(x=>x.id===o.id),ant=i>=0?arr[i]:null;
   i<0?arr.push(o):arr[i]=o;await persistir(col);
-  if(col==='rdos'&&ant){const fica=new Set(o.fotos.map(f=>f.id));for(const f of ant.fotos||[])if(!fica.has(f.id))fotoDel(f.id).catch(()=>{})}
+  if(col==='rdos'&&ant){const fica=new Set(o.fotos.map(f=>f.id));for(const f of ant.fotos||[])if(!fica.has(f.id)){fotoDel(f.id).catch(()=>{});fotoDelRemota(o.id,f.id)}}
+  if(db)marcar(col,o.id);
 }
-async function apagar(col,id){const x=S[col].find(v=>v.id===id);S[col]=S[col].filter(v=>v.id!==id);await persistir(col);if(col==='rdos')for(const f of x?.fotos||[])fotoDel(f.id).catch(()=>{})}
+async function apagar(col,id){const x=S[col].find(v=>v.id===id);S[col]=S[col].filter(v=>v.id!==id);await persistir(col);if(col==='rdos')for(const f of x?.fotos||[]){fotoDel(f.id).catch(()=>{});fotoDelRemota(id,f.id)}if(db)marcar(col,id)}
 async function guardarFoto(id,blob){await fotoSet(id,blob);fotoCache[id]=URL.createObjectURL(blob)}
-async function fotoBlob(f){try{return await fotoGet(f.id)}catch(e){return null}}
+async function fotoBlob(f){let b=null;try{b=await fotoGet(f.id)}catch(e){}if(b||!db)return b||null;return fotoRemota(f)}
 async function fotoSrc(f){
   if(fotoCache[f.id])return fotoCache[f.id];
   const b=await fotoBlob(f);if(b)fotoCache[f.id]=URL.createObjectURL(b);
@@ -262,8 +265,150 @@ async function fotoSrc(f){
 }
 function erroSalvar(e){
   console.error(e);
-  toast('Não foi possível salvar neste aparelho. Verifique o espaço livre.');
+  toast(db?'Não foi possível salvar: '+(e&&e.message||'erro desconhecido'):'Não foi possível salvar neste aparelho. Verifique o espaço livre.');
 }
+
+/* ---------- servidor: login Microsoft + dados compartilhados (Supabase) ---------- */
+const CFG=window.RDO_CONFIG||{};
+const NUVEM=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
+let SB=null,pend={},enviadas=new Set(),sincronizando=false,deNovo=false;
+S.sync={offline:false,erro:null,quando:null};
+const K=c=>'nv:'+me+':'+c;
+const ehPermissao=e=>!!e&&(e.code==='42501'||e.status===401||e.status===403||/row-level security|permission|permiss|Só um gestor|não pode/i.test(e.message||''));
+const ehRede=e=>!navigator.onLine||!!e&&(e.name==='TypeError'||/fetch|network|Failed to|Load failed/i.test(e.message||''));
+function aplicarPerfis(ps){
+  perfis={};S.equipe={};S.gestores=[];S.inativos=[];S.dono=null;
+  for(const p of ps){perfis[p.id]={name:p.nome||'',email:p.email||''};if(p.apelido)S.equipe[p.id]={apelido:p.apelido};if(p.papel==='gestor'||p.dono)S.gestores.push(p.id);if(!p.ativo)S.inativos.push(p.id);if(p.dono)S.dono=p.id}
+  S.usuarios=ps.map(p=>({id:p.id}));souDono=!!me&&me===S.dono;
+}
+const linha=(col,x)=>col==='obras'
+  ?{id:x.id,dados:x,executores:(x.executores||[]).filter(v=>/^[0-9a-f-]{36}$/i.test(v))}
+  :{id:x.id,obra_id:x.obraId,autor:x.autor||me,status:x.status==='finalizado'?'finalizado':'rascunho',dados:{...x,autor:x.autor||me}};
+function marcar(col,id){pend[col+':'+id]=1;kvSet(K('pend'),pend).catch(()=>{});sincronizar()}
+async function enviarFoto(rid,fid){
+  if(enviadas.has(fid))return;
+  let b=null;try{b=await fotoGet(fid)}catch(e){}
+  if(!b)return;
+  const{error}=await SB.storage.from('fotos').upload(rid+'/'+fid,b,{upsert:false,contentType:b.type||'image/jpeg'});
+  if(error&&!/exist|duplicate/i.test(error.message||'')&&String(error.statusCode)!=='409')throw error;
+  enviadas.add(fid);kvSet(K('enviadas'),[...enviadas]).catch(()=>{});
+}
+async function enviar(col,id){
+  const x=S[col].find(v=>v.id===id);
+  if(!x){const{error}=await SB.from(col).delete().eq('id',id);if(error)throw error;return}
+  if(col==='rdos')for(const f of x.fotos||[])await enviarFoto(x.id,f.id);
+  const{error}=await SB.from(col).upsert(linha(col,x));if(error)throw error;
+}
+async function sincronizar(){
+  if(!db||!SB)return;
+  if(sincronizando){deNovo=true;return}
+  sincronizando=true;let recarregar=false;
+  try{
+    const ks=Object.keys(pend).sort((a,b)=>(a.startsWith('obras:')?0:1)-(b.startsWith('obras:')?0:1));
+    for(const k of ks){
+      const i=k.indexOf(':'),col=k.slice(0,i),id=k.slice(i+1);
+      try{await enviar(col,id);delete pend[k];S.sync.offline=false;S.sync.erro=null}
+      catch(e){
+        console.error(e);
+        if(ehRede(e)){S.sync.offline=true;break}
+        if(ehPermissao(e)){delete pend[k];recarregar=true;toast('Sem permissão para salvar esta alteração no servidor');continue}
+        S.sync.erro=e.message||String(e);break;
+      }
+    }
+    await kvSet(K('pend'),pend).catch(()=>{});
+    if(!Object.keys(pend).length)S.sync.quando=Date.now();
+  }finally{sincronizando=false}
+  if(recarregar)await carregarRemoto();
+  if(S.view==='home')render();
+  if(deNovo){deNovo=false;sincronizar()}
+}
+async function carregarRemoto(){
+  if(!db||!SB)return;
+  try{
+    const[o,r,p]=await Promise.all([SB.from('obras').select('id,dados'),SB.from('rdos').select('id,autor,status,dados'),SB.from('perfis').select('*')]);
+    for(const q of[o,r,p])if(q.error)throw q.error;
+    const eu=p.data.find(x=>x.id===me);
+    if(eu&&!eu.ativo){mode='bloqueado';return render()}
+    aplicarPerfis(p.data);kvSet(K('perfis'),p.data).catch(()=>{});
+    const loc=(col,lista)=>{const m=new Map(lista.map(x=>[x.id,x]));for(const k of Object.keys(pend)){const[c,id]=[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];if(c!==col)continue;const l=S[col].find(v=>v.id===id);l?m.set(id,l):m.delete(id)}return[...m.values()]};
+    S.obras=loc('obras',o.data.map(x=>({...x.dados,id:x.id})));
+    S.rdos=loc('rdos',r.data.map(x=>({...x.dados,id:x.id,autor:x.autor,status:x.status})));
+    await persistir('obras');await persistir('rdos');
+    S.sync.offline=false;
+  }catch(e){console.error(e);if(ehRede(e))S.sync.offline=true;else S.sync.erro=e.message||String(e)}
+  if(S.view==='home'||S.view==='equipe')render();
+}
+async function fotoRemota(f){
+  const r=S.rdos.find(x=>(x.fotos||[]).some(y=>y.id===f.id))||(S.edit&&(S.edit.fotos||[]).some(y=>y.id===f.id)?S.edit:null);
+  if(!r||!SB)return null;
+  try{const{data,error}=await SB.storage.from('fotos').download(r.id+'/'+f.id);if(error||!data)return null;fotoSet(f.id,data).catch(()=>{});enviadas.add(f.id);return data}catch(e){return null}
+}
+function fotoDelRemota(rid,fid){if(db&&SB&&enviadas.has(fid))SB.storage.from('fotos').remove([rid+'/'+fid]).catch(()=>{})}
+async function atualizar(){await sincronizar();await carregarRemoto()}
+async function entrar(u,offline){
+  const email=String(u.email||'').toLowerCase(),dom=String(CFG.dominio||'').toLowerCase().replace(/^@/,'');
+  if(dom&&!email.endsWith('@'+dom)){await SB.auth.signOut().catch(()=>{});S.loginErro=`Use a sua conta da empresa (@${dom}).`;mode='login';return render()}
+  me=u.id;db=SB;usr={profiles:async ids=>Object.fromEntries(ids.map(i=>[i,perfis[i]||{}]))};
+  kvSet('nv:ultimo',{id:u.id,email}).catch(()=>{});
+  S.obras=(await kvGet(K('obras')))||[];S.rdos=(await kvGet(K('rdos')))||[];
+  pend=(await kvGet(K('pend')))||{};enviadas=new Set((await kvGet(K('enviadas')))||[]);
+  aplicarPerfis((await kvGet(K('perfis')))||[]);
+  if(!perfis[me])perfis[me]={name:u.user_metadata?.full_name||u.user_metadata?.name||email.split('@')[0],email};
+  S.locais=((await kvGet('obras'))||[]).length+((await kvGet('rdos'))||[]).length;
+  S.migrado=!!(await kvGet(K('migrado')));
+  mode='nuvem';S.view='home';render();
+  if(offline)S.sync.offline=true;else await atualizar();
+}
+async function iniciarServidor(){
+  if(!window.supabase){$('#app').innerHTML='<div class="card empty"><h2>Não foi possível carregar o app</h2><p>Recarregue a página.</p></div>';return}
+  SB=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  let sess=null;try{sess=(await SB.auth.getSession()).data.session}catch(e){console.error(e)}
+  const q=new URLSearchParams(location.search);
+  if(q.has('error_description')){const m=q.get('error_description');S.loginErro=/database error|saving new user|somente contas/i.test(m)?'Esta conta não tem permissão para entrar no app. Use a sua conta Microsoft da empresa.':'O login não foi concluído: '+m}
+  if(q.has('code')||q.has('error')||location.hash.includes('access_token'))history.replaceState(null,'',location.pathname);
+  SB.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'&&mode!=='login'){me=null;db=null;mode='login';S.view='home';render()}});
+  if(sess)return entrar(sess.user);
+  const ult=await kvGet('nv:ultimo').catch(()=>null);
+  if(ult&&!navigator.onLine)return entrar(ult,true);
+  mode='login';render();
+}
+async function login(){
+  S.loginErro=null;
+  const{error}=await SB.auth.signInWithOAuth({provider:'azure',options:{scopes:'openid email profile',redirectTo:location.origin+location.pathname}});
+  if(error){S.loginErro='Não foi possível abrir o login da Microsoft: '+error.message;render()}
+}
+async function sair(){
+  const n=Object.keys(pend).length;
+  if(n&&!await perguntar(`${n} alteração(ões) ainda não foram enviadas ao servidor e ficam guardadas neste celular até você entrar de novo. Sair mesmo assim?`,'Sair',true))return;
+  if(!n&&!await perguntar('Sair da sua conta neste aparelho?','Sair'))return;
+  mode='login';me=null;db=null;S.obras=[];S.rdos=[];S.view='home';
+  await SB.auth.signOut({scope:'local'}).catch(()=>{});render();
+}
+async function migrar(){
+  const ob=(await kvGet('obras'))||[],rd=(await kvGet('rdos'))||[];
+  if(!await perguntar(`Enviar ${ob.length} site(s) e ${rd.length} RDO(s) deste celular para o servidor? Eles passam a ser vistos pela equipe conforme as permissões.`,'Enviar'))return;
+  for(const o of ob)await salvar('obras',o);
+  for(const r of rd)await salvar('rdos',{...r,autor:r.autor||me});
+  S.migrado=true;kvSet(K('migrado'),true).catch(()=>{});toast('Enviando para o servidor…');render();
+}
+function renderLogin(){
+  $('#topRow').innerHTML='<div style="flex:1"><h1>Relatório diário de obra</h1><small>Implantação DAS</small></div>';$('#bar').hidden=true;
+  if(mode==='bloqueado'){$('#app').innerHTML=`<div class="card empty"><h2 style="justify-content:center">Acesso desativado</h2><p>Seu acesso a este app foi desativado. Fale com o gestor.</p><button class="btn" data-act="sair">Sair</button></div>`;return}
+  if(mode==='carregando'){$('#app').innerHTML='<div class="card empty"><p>Carregando…</p></div>';return}
+  $('#app').innerHTML=`<div class="card empty"><h2 style="justify-content:center">Entrar</h2><p>Use a sua conta Microsoft da empresa (o mesmo e-mail e senha do Outlook/Teams).</p>${S.loginErro?`<p style="color:var(--bad)">${esc(S.loginErro)}</p>`:''}<button class="btn pri" data-act="login">Entrar com a conta Microsoft</button>${navigator.onLine?'':'<p class="note">Sem internet agora. Conecte-se para entrar pela primeira vez.</p>'}</div>`;
+}
+function bannerNuvem(){
+  const n=Object.keys(pend).length;
+  const st=S.sync.erro?`<b style="color:var(--bad)">Erro ao falar com o servidor.</b> ${esc(S.sync.erro)}`
+    :n?`<b>${n} alteração(ões) aguardando envio</b>${S.sync.offline?' (sem conexão; envia sozinho quando a internet voltar)':'…'}`
+    :S.sync.offline?'<b>Sem conexão.</b> Mostrando a última versão baixada.'
+    :'Tudo salvo no servidor.';
+  const mig=ehGestor()&&S.locais&&!S.migrado?`<div class="g2" style="margin-top:8px"><button class="btn sm pri" data-act="migrar">Enviar dados antigos deste celular</button></div>`:'';
+  return `<div class="banner">${st} <span class="note">Conectado como ${esc(perfis[me]?.email||'você')}.</span><div class="g2" style="margin-top:6px"><button class="btn sm" data-act="sync">Atualizar</button><button class="btn sm" data-act="sair">Sair</button>${ehGestor()?'<button class="btn sm" data-act="backup">Backup</button>':''}</div>${mig}</div>`;
+}
+addEventListener('online',()=>{if(db)atualizar()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&db&&S.view==='home')atualizar()});
+setInterval(()=>{if(db&&!document.hidden&&S.view==='home')atualizar()},60000);
 
 /* ---------- utilidades ---------- */
 let tt;function toast(m){clearTimeout(tt);$('#layer').querySelector('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.textContent=m;$('#layer').append(d);tt=setTimeout(()=>d.remove(),3200)}
@@ -490,13 +635,14 @@ function validar(r){
 
 /* ---------- tela inicial ---------- */
 function render(){
+  if(mode==='login'||mode==='carregando'||mode==='bloqueado')return renderLogin();
   if(S.view==='form')return renderForm();
   if(S.view==='obra')return renderObra();
   if(S.view==='equipe')return renderEquipe();
   const G=ehGestor(),OB=obrasVis(),RD=rdosVis();
   $('#topRow').innerHTML=`<div style="flex:1"><h1>Relatório diário de obra</h1><small>${me&&db?`${G?'Gestor':'Executor'} · ${esc(nomeDe(me)==='Pessoa sem nome'?'você':nomeDe(me))}`:'Implantação DAS'}</small></div>${G?`${db&&me?'<button class="btn ghost sm" data-act="equipe">Equipe</button>':''}<button class="btn ghost sm" data-act="novaObra">+ Site</button>`:''}`;
   $('#bar').hidden=true;
-  const ban=(S.rascunho&&S.rascunho.edit?`<div class="banner" style="border-color:var(--acc)"><b>Há um RDO não salvo</b> (RDO nº ${pad(S.rascunho.edit.numero)} · ${esc(nomeSite(obraDe(S.rascunho.edit.obraId)))} · ${new Date(S.rascunho.ts).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}).<div class="g2" style="margin-top:8px"><button class="btn sm pri" data-act="retomar">Continuar preenchendo</button><button class="btn sm" data-act="descartar">Descartar</button></div></div>`:'')+`<div class="banner">Os dados e as fotos ficam guardados <b>só neste celular</b>. ${S.ultimoBackup?`Último backup: ${esc(fmtData(S.ultimoBackup))}.`:'Faça backup de vez em quando.'} <button class="btn sm" data-act="backup" style="margin-top:6px">Backup / restaurar</button></div>`;
+  const ban=(S.rascunho&&S.rascunho.edit?`<div class="banner" style="border-color:var(--acc)"><b>Há um RDO não salvo</b> (RDO nº ${pad(S.rascunho.edit.numero)} · ${esc(nomeSite(obraDe(S.rascunho.edit.obraId)))} · ${new Date(S.rascunho.ts).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}).<div class="g2" style="margin-top:8px"><button class="btn sm pri" data-act="retomar">Continuar preenchendo</button><button class="btn sm" data-act="descartar">Descartar</button></div></div>`:'')+`${db?bannerNuvem():''}<div class="banner" ${db?'hidden':''}>Os dados e as fotos ficam guardados <b>só neste celular</b>. ${S.ultimoBackup?`Último backup: ${esc(fmtData(S.ultimoBackup))}.`:'Faça backup de vez em quando.'} <button class="btn sm" data-act="backup" style="margin-top:6px">Backup / restaurar</button></div>`;
   if(!G&&!OB.length){$('#app').innerHTML=ban+`<div class="card empty"><h2 style="justify-content:center">Nenhum site atribuído a você</h2><p>Peça ao gestor para atribuir os sites em que você vai trabalhar. Assim que ele fizer isso, eles aparecem aqui.</p></div>`;return}
   if(!S.obras.length){
     $('#app').innerHTML=ban+`<div class="card empty"><h2 style="justify-content:center">Nenhum site cadastrado</h2><p>Cadastre o site com o escopo do projeto (oportunidade, racks, kits, antenas e IDFs). Ele vira a base para acompanhar os RDOs.</p><button class="btn pri" data-act="novaObra">Cadastrar site</button></div>`;return}
@@ -517,11 +663,11 @@ function renderEquipe(){
   $('#topRow').innerHTML=`<button class="x" style="color:#fff" data-act="home" aria-label="Voltar">←</button><div style="flex:1"><h1>Equipe</h1><small>Gestores e executores</small></div>${HOME('home')}`;
   $('#bar').hidden=true;carregarPerfis();
   const L=[...S.usuarios].sort((a,b)=>((papelDe(b.id)==='gestor'||b.id===S.dono)-(papelDe(a.id)==='gestor'||a.id===S.dono))||nomeDe(a.id).localeCompare(nomeDe(b.id)));
-  $('#app').innerHTML=`<div class="banner">Para entrar na equipe, a pessoa abre o link do app uma vez (compartilhe pelo botão Compartilhar do app). Depois ela aparece aqui e você define o papel dela e os sites.</div>
+  $('#app').innerHTML=`<div class="banner">Para entrar na equipe, a pessoa abre o link do app e entra uma vez com a conta Microsoft da empresa. Depois ela aparece aqui e você define o papel dela e os sites. Quem sair da equipe: marque “Sem acesso”.</div>
   <div class="list">${L.length?L.map(u=>{const p=perfis[u.id]||{},dono=u.id===S.dono,n=S.obras.filter(o=>(o.executores||[]).includes(u.id)).length;
-    return `<div class="pess"><img src="${esc(p.avatarUrl||'')}" alt=""><div class="stack" style="flex:1;min-width:0"><div><b>${esc(p.name||'Pessoa sem nome')}</b>${u.id===me?' <span class="tag">você</span>':''}${p.email?`<small>${esc(p.email)}</small>`:''}</div>
+    return `<div class="pess">${p.avatarUrl?`<img src="${esc(p.avatarUrl)}" alt="">`:''}<div class="stack" style="flex:1;min-width:0"><div><b>${esc(p.name||'Pessoa sem nome')}</b>${u.id===me?' <span class="tag">você</span>':''}${p.email?`<small>${esc(p.email)}</small>`:''}</div>
       <input data-ap="${esc(u.id)}" value="${esc(S.equipe[u.id]?.apelido||'')}" placeholder="Apelido (ex.: João – equipe Norte)">
-      <div class="g2"><select data-papel="${esc(u.id)}" ${dono||u.id===me?'disabled':''}><option value="executor" ${papelDe(u.id)==='executor'&&!dono?'selected':''}>Executor</option><option value="gestor" ${papelDe(u.id)==='gestor'||dono?'selected':''}>Gestor</option></select><span class="note" style="margin:0;align-self:center">${dono?'Dono do app':papelDe(u.id)==='executor'?`${n} site(s) atribuído(s)`:'Vê todos os sites'}</span></div></div></div>`}).join(''):'<p class="empty">Ninguém abriu o app ainda além de você.</p>'}</div>`;
+      <div class="g2"><select data-papel="${esc(u.id)}" ${dono||u.id===me?'disabled':''}><option value="executor" ${papelDe(u.id)==='executor'&&!dono?'selected':''}>Executor</option><option value="gestor" ${papelDe(u.id)==='gestor'||dono?'selected':''}>Gestor</option><option value="inativo" ${papelDe(u.id)==='inativo'&&!dono?'selected':''}>Sem acesso</option></select><span class="note" style="margin:0;align-self:center">${dono?'Dono do app':papelDe(u.id)==='inativo'?'Não entra mais no app':papelDe(u.id)==='executor'?`${n} site(s) atribuído(s)`:'Vê todos os sites'}</span></div></div></div>`}).join(''):'<p class="empty">Ninguém abriu o app ainda além de você.</p>'}</div>`;
 }
 
 /* ---------- cadastro do site ---------- */
@@ -907,8 +1053,8 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(S.view==='equipe'&&t.dataset.ap){const id=t.dataset.ap;db.collection('equipe').doc(id).set({apelido:t.value.trim()}).then(()=>toast('Apelido salvo')).catch(erroSalvar);return}
-  if(S.view==='equipe'&&t.dataset.papel){const id=t.dataset.papel,l=new Set(S.gestores);t.value==='gestor'?l.add(id):l.delete(id);db.doc('config/papeis').set({gestores:[...l],dono:S.dono||null}).then(()=>toast('Papel atualizado')).catch(erroSalvar);return}
+  if(S.view==='equipe'&&t.dataset.ap){const id=t.dataset.ap;SB.from('perfis').update({apelido:t.value.trim()||null}).eq('id',id).then(({error})=>{if(error)throw error;S.equipe[id]={apelido:t.value.trim()};toast('Apelido salvo')}).catch(erroSalvar);return}
+  if(S.view==='equipe'&&t.dataset.papel){const id=t.dataset.papel,v=t.value;SB.from('perfis').update({papel:v==='gestor'?'gestor':'executor',ativo:v!=='inativo'}).eq('id',id).then(({error})=>{if(error)throw error;toast('Papel atualizado');return carregarRemoto()}).catch(e=>{erroSalvar(e);carregarRemoto()});return}
   if(t.classList.contains('fotoIn')){addFotos([...t.files]);t.value='';return}
   if(S.view==='form'&&/^ocorrencias\.\d+\.(tipo|desc)$/.test(t.dataset.p||'')&&$('#cumpList')){$('#cumpList').innerHTML=S.edit.cumprimento.map(cumpHTML).join('');marcarErros()}
   if(S.view==='form'&&t.dataset.rerender){const y=scrollY;renderForm();scrollTo(0,y);return}
@@ -920,6 +1066,10 @@ document.addEventListener('click',async e=>{
   const d=t.dataset,a=d.act;
   if(d.legfoto!=null&&S.view==='form'){const i=+d.legfoto,f=S.edit.fotos[i];if(f&&await pedirLegenda(f,false)){S.dirty=true;if(S.errs)S.errs.delete(`fotos.${i}.legenda`);const y=scrollY;renderForm();scrollTo(0,y);agendarRascunho()}return}
   if(a==='backup')return telaBackup();
+  if(a==='login')return login();
+  if(a==='sair')return sair();
+  if(a==='sync'){toast('Atualizando…');return atualizar()}
+  if(a==='migrar')return migrar();
   if(a==='retomar'&&S.rascunho){S.errs=null;S.edit=norm(S.rascunho.edit);S.view='form';S.dirty=true;render();scrollTo(0,0);return}
   if(a==='descartar'){if(await perguntar('Descartar o RDO não salvo?','Descartar',true)){limparRascunho();render()}return}
   if(a==='equipe'&&ehGestor()){S.view='equipe';return render()}
@@ -1010,7 +1160,7 @@ function resumo(r){
 
 /* ---------- PDF ---------- */
 function carregar(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('lib'));document.head.append(s)})}
-let libs;function pdfLibs(){return libs||(libs=carregar('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js').then(()=>carregar('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')).catch(e=>{libs=null;throw e}))}
+let libs;function pdfLibs(){return libs||(libs=carregar('vendor/jspdf.umd.min.js').then(()=>carregar('vendor/jspdf.plugin.autotable.min.js')).catch(e=>{libs=null;throw e}))}
 async function fotoPDF(f){
   const b=await fotoBlob(f);if(!b)return '';
   const u=URL.createObjectURL(b);
@@ -1174,13 +1324,19 @@ async function backup(){
 async function restaurar(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){return toast('Arquivo de backup inválido')}
   if(d.app!=='diario-de-obra')return toast('Este arquivo não é um backup deste app');
+  if(db){
+    if(!ehGestor())return toast('Só gestores podem importar backups');
+    if(!await perguntar(`Enviar ${d.obras.length} site(s) e ${d.rdos.length} RDO(s) deste arquivo para o servidor? Registros iguais serão substituídos.`,'Enviar',true))return;
+    for(const[id,u]of Object.entries(d.fotos||{})){const b=await(await fetch(u)).blob();await fotoSet(id,b)}
+    for(const o of d.obras||[])await salvar('obras',o);for(const r of d.rdos||[])await salvar('rdos',{...r,autor:r.autor||me});
+    toast('Backup enviado ao servidor');render();return}
   if(!await perguntar(`Restaurar ${d.obras.length} site(s) e ${d.rdos.length} RDO(s)? Os dados deste celular serão substituídos.`,'Restaurar',true))return;
   for(const[id,u]of Object.entries(d.fotos||{})){const b=await(await fetch(u)).blob();await fotoSet(id,b)}
   S.obras=d.obras||[];S.rdos=d.rdos||[];await persistir('obras');await persistir('rdos');toast('Backup restaurado');render();
 }
 function telaBackup(){
   const m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<div class="box"><h2>Backup</h2><p class="note" style="margin:0">Os dados ficam só neste celular. Se o celular for perdido ou o navegador for limpo, eles somem. Guarde o arquivo de backup no Drive, no e-mail ou no WhatsApp.</p>
+  m.innerHTML=`<div class="box"><h2>Backup</h2><p class="note" style="margin:0">${db?'Os dados já ficam no servidor. O backup gera uma cópia em arquivo do que você pode ver; importar um arquivo envia o conteúdo para o servidor (só gestores).':'Os dados ficam só neste celular. Se o celular for perdido ou o navegador for limpo, eles somem. Guarde o arquivo de backup no Drive, no e-mail ou no WhatsApp.'}</p>
   <button class="btn pri" data-b="fazer">Fazer backup agora</button><label class="btn" style="display:flex;align-items:center;justify-content:center">Restaurar de um arquivo<input type="file" accept=".json,application/json" hidden data-b="arq"></label><button class="btn" data-b="fechar">Fechar</button></div>`;
   m.onclick=e=>{const k=e.target.closest('[data-b]')?.dataset.b;if(e.target===m||k==='fechar')m.remove();if(k==='fazer'){m.remove();toast('Preparando backup…');backup()}};
   m.onchange=e=>{if(e.target.dataset.b==='arq'&&e.target.files[0]){m.remove();restaurar(e.target.files[0])}};
@@ -1194,6 +1350,7 @@ addEventListener('beforeunload',e=>{if(S.dirty)e.preventDefault()});
   try{IDB=await idbAbrir();S.obras=(await kvGet('obras'))||[];S.rdos=(await kvGet('rdos'))||[];S.ultimoBackup=(await kvGet('ultimoBackup'))||null;S.rascunho=(await kvGet('rascunho'))||null}
   catch(e){console.error(e);$('#app').innerHTML='<div class="card empty"><h2>Este navegador não permite guardar dados</h2><p>Abra o app no Chrome (Android) ou Safari (iPhone), fora da aba anônima.</p></div>';return}
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  if(NUVEM){mode='carregando';render();return iniciarServidor()}
   render();
 })();
 render();
